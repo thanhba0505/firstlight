@@ -41,16 +41,6 @@ interface SparkRay {
   star: boolean;
 }
 
-interface EnergyRing {
-  x: number;
-  y: number;
-  r: number;
-  maxR: number;
-  alpha: number;
-  decay: number;
-  inward: boolean;
-}
-
 interface RibbonPoint {
   x: number;
   y: number;
@@ -170,11 +160,15 @@ export function HorizonLightField({
     let targetNy = 0;
     let smoothNx = 0;
     let smoothNy = 0;
+    const IDLE_DELAY_MS = 7000;
+    const IDLE_RAMP_MS = 2800;
+
     let isPointerActive = false;
     let isHolding = false;
     let holdStart = 0;
     let holdCharge = 0;
     let lastMoveTime = 0;
+    let scatterUntil = 0;
     let rafId = 0;
     let frameCount = 0;
 
@@ -198,9 +192,7 @@ export function HorizonLightField({
     });
 
     const sparks: SparkRay[] = [];
-    const rings: EnergyRing[] = [];
     const ribbonPts: RibbonPoint[] = [];
-    const timers: number[] = [];
 
     const canRunMotion = () => !reducedMotion.matches && !configRef.current.motionPaused;
     const getPalette = () => FX_PALETTES[configRef.current.mood] ?? FX_PALETTES.dawn;
@@ -248,19 +240,6 @@ export function HorizonLightField({
       }
     };
 
-    const spawnRing = (x: number, y: number, maxR: number, duration = 0.028, inward = false) => {
-      if (!canRunMotion() || rings.length > 12) return;
-      rings.push({
-        x,
-        y,
-        r: inward ? maxR : 8,
-        maxR: maxR * configRef.current.motionAmp,
-        alpha: inward ? 0.55 : 0.72,
-        decay: duration,
-        inward,
-      });
-    };
-
     const stepFx = (now: number) => {
       rafId = 0;
       if (!canRunMotion() || document.hidden) {
@@ -288,12 +267,15 @@ export function HorizonLightField({
       ctx.clearRect(0, 0, cw, ch);
 
       const idleMs = now - lastMoveTime;
-      const isIdle = isPointerActive && !isHolding && idleMs > 400;
+      const rawIdle =
+        isPointerActive && !isHolding && idleMs > IDLE_DELAY_MS
+          ? Math.min(1, (idleMs - IDLE_DELAY_MS) / IDLE_RAMP_MS)
+          : 0;
+      const idleBlend = rawIdle * rawIdle * (3 - 2 * rawIdle);
+      const isScattering = now < scatterUntil;
+
       if (isHolding) {
         holdCharge = Math.min(1, (now - holdStart) / 1350);
-        if (frameCount % 14 === 0) {
-          spawnRing(targetX, targetY, 105 - holdCharge * 38, 0.04, true);
-        }
       } else {
         holdCharge *= 0.85;
       }
@@ -346,23 +328,28 @@ export function HorizonLightField({
             p.vy += (gy - p.y) * (0.09 + holdCharge * 0.1);
             p.vx *= 0.8;
             p.vy *= 0.8;
-          } else if (isIdle) {
-            const rad =
-              p.orbitR * (0.85 + Math.sin(frameCount * 0.02 + i) * 0.12) * Math.max(0.75, amp);
-            const gx = targetX + Math.cos(p.angle) * rad;
-            const gy = targetY + Math.sin(p.angle) * rad * 0.78;
-            p.vx += (gx - p.x) * 0.048;
-            p.vy += (gy - p.y) * 0.048;
-            p.vx *= 0.86;
-            p.vy *= 0.86;
-          } else {
-            const trailR = p.orbitR * 1.45 * amp;
+          } else if (isScattering) {
+            const trailR = p.orbitR * 1.65 * amp;
             const gx = targetX + Math.cos(p.angle) * trailR;
             const gy = targetY + Math.sin(p.angle) * trailR;
-            p.vx += (gx - p.x) * 0.015;
-            p.vy += (gy - p.y) * 0.015;
-            p.vx *= 0.92;
-            p.vy *= 0.92;
+            p.vx += (gx - p.x) * 0.004;
+            p.vy += (gy - p.y) * 0.004;
+            p.vx *= 0.962;
+            p.vy *= 0.962;
+          } else {
+            const trailR = p.orbitR * 1.45 * amp;
+            const idleRad =
+              p.orbitR * (0.85 + Math.sin(frameCount * 0.02 + i) * 0.12) * Math.max(0.75, amp);
+            const blendedR = trailR + (idleRad - trailR) * idleBlend;
+            const yScale = 1 - 0.22 * idleBlend;
+            const pull = 0.015 + (0.024 - 0.015) * idleBlend;
+            const damp = 0.92 - (0.92 - 0.9) * idleBlend;
+            const gx = targetX + Math.cos(p.angle) * blendedR;
+            const gy = targetY + Math.sin(p.angle) * blendedR * yScale;
+            p.vx += (gx - p.x) * pull;
+            p.vy += (gy - p.y) * pull;
+            p.vx *= damp;
+            p.vy *= damp;
           }
         } else {
           p.vx *= 0.96;
@@ -410,8 +397,9 @@ export function HorizonLightField({
         }
       }
 
-      const showWeb = preset === 'constellation' || ((isIdle || isHolding) && preset === 'rays');
-      if (showWeb && activeSwarmNodes.length > 1) {
+      const webWeight =
+        preset === 'constellation' ? 1 : preset === 'rays' ? (isHolding ? 1 : idleBlend) : 0;
+      if (webWeight > 0.02 && activeSwarmNodes.length > 1) {
         const maxDist = preset === 'constellation' ? 112 : 68;
         ctx.lineWidth = preset === 'constellation' ? 1.05 : 0.75;
         for (let i = 0; i < activeSwarmNodes.length; i++) {
@@ -423,7 +411,8 @@ export function HorizonLightField({
               const op =
                 (1 - d / maxDist) *
                 Math.min(a.alpha, b.alpha) *
-                (preset === 'constellation' ? 0.52 : 0.3);
+                (preset === 'constellation' ? 0.52 : 0.3) *
+                webWeight;
               ctx.strokeStyle = `${pal.line}${op.toFixed(3)})`;
               ctx.beginPath();
               ctx.moveTo(a.x, a.y);
@@ -471,29 +460,11 @@ export function HorizonLightField({
         }
       }
 
-      for (let i = rings.length - 1; i >= 0; i--) {
-        const rg = rings[i];
-        if (rg.inward) rg.r = Math.max(4, rg.r - rg.maxR * 0.045);
-        else rg.r += (rg.maxR - rg.r) * 0.12;
-        rg.alpha -= rg.decay;
-        if (rg.alpha <= 0.01) {
-          rings.splice(i, 1);
-          continue;
-        }
-        ctx.globalAlpha = rg.alpha;
-        ctx.strokeStyle = pal.cols[0];
-        ctx.lineWidth = rg.inward ? 1.2 : 1.6;
-        ctx.beginPath();
-        ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-
       ctx.restore();
 
       const stillAlive =
         isPointerActive ||
         sparks.length > 0 ||
-        rings.length > 0 ||
         ribbonPts.length > 0 ||
         swarm.some((p) => p.alpha > 0.03) ||
         Math.abs(smoothNx) > 0.002 ||
@@ -512,10 +483,13 @@ export function HorizonLightField({
     const triggerScatterBurst = (x: number, y: number, power: number) => {
       const amp = configRef.current.motionAmp;
       const burstCount = Math.round((18 + power * 36) * amp);
-      spawnSparks(x, y, burstCount, 4.5 + power * 4, 11 + power * 12, {
-        decay: 0.014 + Math.random() * 0.012,
-        drag: 0.945,
-        len: 2.8 + power * 2.2,
+      scatterUntil = performance.now() + 1200;
+      lastMoveTime = performance.now();
+
+      spawnSparks(x, y, burstCount, 2.2 + power * 2.4, 5.5 + power * 6.5, {
+        decay: 0.0065 + Math.random() * 0.0055,
+        drag: 0.972,
+        len: 3.0 + power * 2.2,
         size: 1.8 + power * 1.4,
       });
 
@@ -524,20 +498,12 @@ export function HorizonLightField({
         const dy = p.y - y;
         const dist = Math.hypot(dx, dy) || 1;
         const ang = Math.atan2(dy, dx) + (Math.random() - 0.5) * 0.45;
-        const kick = (7 + power * 15 + Math.random() * 5) * amp;
+        const kick = (3.8 + power * 7.5 + Math.random() * 2.5) * amp;
         p.vx = Math.cos(ang) * kick;
         p.vy = Math.sin(ang) * kick;
         if (dist < 180) p.alpha = 1;
       }
 
-      spawnRing(x, y, 88 + power * 85, 0.028, false);
-      const timerId = window.setTimeout(() => {
-        if (canRunMotion()) {
-          spawnRing(x, y, 136 + power * 115, 0.021, false);
-          wakeFxLoop();
-        }
-      }, 75);
-      timers.push(timerId);
       wakeFxLoop();
     };
 
@@ -670,7 +636,6 @@ export function HorizonLightField({
     return () => {
       clearVortexHoldClass();
       if (rafId) cancelAnimationFrame(rafId);
-      timers.forEach((id) => window.clearTimeout(id));
       window.removeEventListener('resize', resizeCanvas);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);
