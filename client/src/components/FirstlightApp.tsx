@@ -309,6 +309,7 @@ export function FirstlightApp() {
         return;
       }
       if (editing || paletteOpen || galleryOpen || drawerOpen || accountOpen) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
 
       const lower = e.key.toLowerCase();
       if (lower === 'm') {
@@ -317,7 +318,7 @@ export function FirstlightApp() {
         handleCycleFxPreset();
       } else if (lower === 't') {
         handleCycleMood();
-      } else if (e.key === '/') {
+      } else if (lower === 'f' || e.key === '/') {
         e.preventDefault();
         omnibarRef.current?.focus();
       }

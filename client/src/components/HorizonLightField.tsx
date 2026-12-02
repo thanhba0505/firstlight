@@ -541,10 +541,24 @@ export function HorizonLightField({
       wakeFxLoop();
     };
 
+    const clearVortexHoldClass = () => {
+      document.documentElement.classList.remove('fl-vortex-hold');
+    };
+
+    const isInteractiveTarget = (target: EventTarget | null): boolean => {
+      if (!(target instanceof Element)) return false;
+      return Boolean(
+        target.closest(
+          'input, textarea, select, button, a, label, [contenteditable="true"], [draggable="true"], [role="dialog"], [role="menu"]',
+        ),
+      );
+    };
+
     const deactivatePointer = () => {
       isPointerActive = false;
       isHolding = false;
       holdCharge = 0;
+      clearVortexHoldClass();
       targetNx = 0;
       targetNy = 0;
       prevPtrX = -600;
@@ -605,6 +619,11 @@ export function HorizonLightField({
 
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
+      if (isInteractiveTarget(e.target)) return;
+
+      document.documentElement.classList.add('fl-vortex-hold');
+      window.getSelection()?.removeAllRanges();
+
       targetX = e.clientX;
       targetY = e.clientY;
       isPointerActive = true;
@@ -616,10 +635,17 @@ export function HorizonLightField({
     };
 
     const onPointerUp = (e: PointerEvent) => {
+      clearVortexHoldClass();
       if (!isHolding) return;
       const charge = holdCharge;
       isHolding = false;
       triggerScatterBurst(e.clientX || targetX, e.clientY || targetY, charge);
+    };
+
+    const onSelectStart = (e: Event) => {
+      if (isHolding) {
+        e.preventDefault();
+      }
     };
 
     const onPointerOut = (e: PointerEvent) => {
@@ -634,18 +660,23 @@ export function HorizonLightField({
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
     window.addEventListener('pointerup', onPointerUp, { passive: true });
+    window.addEventListener('pointercancel', deactivatePointer, { passive: true });
+    document.addEventListener('selectstart', onSelectStart);
     document.addEventListener('pointerout', onPointerOut);
     document.addEventListener('mouseleave', deactivatePointer);
     window.addEventListener('blur', deactivatePointer);
     document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
+      clearVortexHoldClass();
       if (rafId) cancelAnimationFrame(rafId);
       timers.forEach((id) => window.clearTimeout(id));
       window.removeEventListener('resize', resizeCanvas);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', deactivatePointer);
+      document.removeEventListener('selectstart', onSelectStart);
       document.removeEventListener('pointerout', onPointerOut);
       document.removeEventListener('mouseleave', deactivatePointer);
       window.removeEventListener('blur', deactivatePointer);
