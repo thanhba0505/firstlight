@@ -161,7 +161,7 @@ export function HorizonLightField({
     let smoothNx = 0;
     let smoothNy = 0;
     const IDLE_DELAY_MS = 3000;
-    const IDLE_RAMP_MS = 1400;
+    const IDLE_RAMP_MS = 700;
 
     let isPointerActive = false;
     let isHolding = false;
@@ -342,8 +342,8 @@ export function HorizonLightField({
               p.orbitR * (0.85 + Math.sin(frameCount * 0.02 + i) * 0.12) * Math.max(0.75, amp);
             const blendedR = trailR + (idleRad - trailR) * idleBlend;
             const yScale = 1 - 0.22 * idleBlend;
-            const pull = 0.015 + (0.036 - 0.015) * idleBlend;
-            const damp = 0.92 - (0.92 - 0.88) * idleBlend;
+            const pull = 0.015 + (0.055 - 0.015) * idleBlend;
+            const damp = 0.92 - (0.92 - 0.85) * idleBlend;
             const gx = targetX + Math.cos(p.angle) * blendedR;
             const gy = targetY + Math.sin(p.angle) * blendedR * yScale;
             p.vx += (gx - p.x) * pull;
