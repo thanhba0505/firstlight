@@ -3,8 +3,9 @@
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { Lock, Mail, User } from 'lucide-react';
-import { loginWithCredentials, registerAccount } from '@/lib/api';
+import { loginWithCredentials, loginWithGoogle, registerAccount } from '@/lib/api';
 import type { SessionUser } from '@/lib/types';
+import { GoogleSignInButton } from './GoogleSignInButton';
 
 interface AuthFormProps {
   onSuccess: (user: SessionUser) => void;
@@ -36,6 +37,21 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
       onSuccess(result.user);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Có lỗi xảy ra, vui lòng thử lại.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleGoogleSuccess = async (credential: string) => {
+    setError(null);
+    setSubmitting(true);
+    try {
+      const result = await loginWithGoogle(credential);
+      onSuccess(result.user);
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error ? err.message : 'Đăng nhập bằng Google thất bại. Vui lòng thử lại.',
+      );
     } finally {
       setSubmitting(false);
     }
@@ -150,7 +166,7 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
               onChange={(e) => setRememberMe(e.target.checked)}
               className="rounded"
             />
-            <span style={{ color: 'var(--fl-text-sec)' }}>Ghi nhớ phiên đăng nhập 30 ngày</span>
+            <span style={{ color: 'var(--fl-text-sec)' }}>Ghi nhớ</span>
           </label>
         ) : null}
 
@@ -173,10 +189,29 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
           {submitting
             ? 'Đang xử lý...'
             : mode === 'login'
-              ? 'Đăng nhập & Đồng bộ cài đặt'
+              ? 'Đăng nhập'
               : 'Tạo tài khoản Prism Hub'}
         </button>
       </form>
+
+      {process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ? (
+        <>
+          <div className="flex items-center gap-3">
+            <div className="flex-1 h-px" style={{ background: 'var(--fl-border-soft)' }} />
+            <span className="text-xs" style={{ color: 'var(--fl-text-muted)' }}>
+              hoặc
+            </span>
+            <div className="flex-1 h-px" style={{ background: 'var(--fl-border-soft)' }} />
+          </div>
+
+          <GoogleSignInButton
+            disabled={submitting}
+            label={mode === 'register' ? 'Đăng ký bằng Google' : 'Tiếp tục với Google'}
+            onSuccess={handleGoogleSuccess}
+            onError={(msg) => setError(msg)}
+          />
+        </>
+      ) : null}
     </div>
   );
 }

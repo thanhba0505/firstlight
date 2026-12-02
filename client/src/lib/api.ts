@@ -57,6 +57,24 @@ export async function registerAccount(input: {
   return body as { authenticated: true; user: SessionUser };
 }
 
+export async function loginWithGoogle(
+  credential: string,
+): Promise<{ authenticated: true; user: SessionUser }> {
+  const response = await fetch(`${API_BASE}/auth/google`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ credential }),
+  });
+
+  const body: unknown = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(extractApiError(body, 'Đăng nhập bằng Google thất bại. Vui lòng thử lại.'));
+  }
+
+  return body as { authenticated: true; user: SessionUser };
+}
+
 export async function fetchSession(): Promise<{
   authenticated: boolean;
   user: SessionUser | null;
