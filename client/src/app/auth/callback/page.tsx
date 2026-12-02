@@ -5,14 +5,24 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 import { fetchCloudStartpage, loginWithGoogle, syncCloudStartpage } from '@/lib/api';
+import { getDict } from '@/lib/i18n';
 import { loadLocalSnapshot, saveCacheMeta, saveLocalSnapshot } from '@/lib/storage';
+import type { LocaleCode } from '@/lib/types';
 
 export default function AuthCallbackPage() {
   const router = useRouter();
+  const [locale, setLocale] = useState<LocaleCode>('vi');
   const [status, setStatus] = useState<'verifying' | 'success' | 'failed'>('verifying');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    const local = loadLocalSnapshot();
+    const resolvedLocale: LocaleCode = local.widgetVisibility.locale === 'en' ? 'en' : 'vi';
+    setLocale(resolvedLocale);
+    document.documentElement.setAttribute('data-mood', local.mood);
+    document.documentElement.lang = resolvedLocale;
+
+    const dict = getDict(resolvedLocale);
     let mounted = true;
 
     async function handleCallback() {
@@ -42,7 +52,7 @@ export default function AuthCallbackPage() {
 
       if (!idToken) {
         if (mounted) {
-          setError('Không tìm thấy mã xác thực từ Google.');
+          setError(dict.auth.callbackMissingToken);
           setStatus('failed');
         }
         return;
@@ -66,8 +76,8 @@ export default function AuthCallbackPage() {
           saveLocalSnapshot(cloud);
           saveCacheMeta({ userId: result.user.id, lastSyncedAt: nowIso });
         } else {
-          const local = loadLocalSnapshot();
-          const saved = await syncCloudStartpage(local);
+          const currentLocal = loadLocalSnapshot();
+          const saved = await syncCloudStartpage(currentLocal);
           if (saved) saveLocalSnapshot(saved);
           saveCacheMeta({ userId: result.user.id, lastSyncedAt: nowIso });
         }
@@ -80,11 +90,7 @@ export default function AuthCallbackPage() {
         }
       } catch (err: unknown) {
         if (mounted) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : 'Đăng nhập bằng Google thất bại. Vui lòng thử lại.',
-          );
+          setError(err instanceof Error ? err.message : dict.auth.googleError);
           setStatus('failed');
         }
       }
@@ -97,6 +103,8 @@ export default function AuthCallbackPage() {
     };
   }, [router]);
 
+  const dict = getDict(locale);
+
   return (
     <main className="min-h-[100dvh] flex items-center justify-center p-6">
       <div className="fl-glass-elevated w-full max-w-[380px] rounded-[26px] p-7 text-center flex flex-col items-center gap-3.5">
@@ -104,10 +112,10 @@ export default function AuthCallbackPage() {
           <>
             <Loader2 className="w-7 h-7 animate-spin" style={{ color: 'var(--fl-accent)' }} />
             <h1 className="text-base font-semibold" style={{ color: 'var(--fl-text-pri)' }}>
-              Đang xác thực Google...
+              {dict.auth.callbackVerifying}
             </h1>
             <p className="text-xs leading-relaxed" style={{ color: 'var(--fl-text-sec)' }}>
-              Vui lòng đợi trong giây lát để hoàn tất phiên đăng nhập Firstlight.
+              {dict.auth.callbackVerifyingDesc}
             </p>
           </>
         ) : null}
@@ -116,10 +124,10 @@ export default function AuthCallbackPage() {
           <>
             <CheckCircle2 className="w-7 h-7" style={{ color: 'var(--fl-success)' }} />
             <h1 className="text-base font-semibold" style={{ color: 'var(--fl-text-pri)' }}>
-              Đăng nhập thành công
+              {dict.auth.callbackSuccess}
             </h1>
             <p className="text-xs" style={{ color: 'var(--fl-text-sec)' }}>
-              Đang chuyển về không gian Firstlight của bạn...
+              {dict.auth.callbackSuccessDesc}
             </p>
           </>
         ) : null}
@@ -128,17 +136,17 @@ export default function AuthCallbackPage() {
           <>
             <AlertCircle className="w-7 h-7 text-rose-400" />
             <h1 className="text-base font-semibold" style={{ color: 'var(--fl-text-pri)' }}>
-              Xác thực thất bại
+              {dict.auth.callbackFailed}
             </h1>
             <p role="alert" className="text-xs text-rose-400 leading-relaxed">
-              {error ?? 'Không thể hoàn tất đăng nhập bằng Google.'}
+              {error ?? dict.auth.googleError}
             </p>
             <Link
               href="/login"
               className="mt-1 px-4 py-2 rounded-xl text-xs font-semibold"
               style={{ background: 'var(--fl-accent)', color: 'var(--fl-on-accent)' }}
             >
-              Quay lại đăng nhập
+              {dict.auth.backToLogin}
             </Link>
           </>
         ) : null}

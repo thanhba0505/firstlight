@@ -7,18 +7,25 @@ import { ArrowLeft } from 'lucide-react';
 import { AuthForm } from '@/components/AuthForm';
 import { HorizonLightField } from '@/components/HorizonLightField';
 import { fetchCloudStartpage, syncCloudStartpage } from '@/lib/api';
+import { getDict } from '@/lib/i18n';
 import { loadLocalSnapshot, saveCacheMeta, saveLocalSnapshot } from '@/lib/storage';
-import type { MoodId, SessionUser } from '@/lib/types';
+import type { LocaleCode, MoodId, SessionUser } from '@/lib/types';
 
 export default function LoginPage() {
   const router = useRouter();
   const [mood, setMood] = useState<MoodId>('dawn');
+  const [locale, setLocale] = useState<LocaleCode>('vi');
 
   useEffect(() => {
     const local = loadLocalSnapshot();
+    const resolvedLocale: LocaleCode = local.widgetVisibility.locale === 'en' ? 'en' : 'vi';
     setMood(local.mood);
+    setLocale(resolvedLocale);
     document.documentElement.setAttribute('data-mood', local.mood);
+    document.documentElement.lang = resolvedLocale;
   }, []);
+
+  const dict = getDict(locale);
 
   const handleSuccess = async (user: SessionUser) => {
     const cloud = await fetchCloudStartpage();
@@ -73,7 +80,7 @@ export default function LoginPage() {
             style={{ borderColor: 'var(--fl-border)', color: 'var(--fl-text-sec)' }}
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Trang chủ</span>
+            <span>{dict.common.home}</span>
           </Link>
         </div>
 
@@ -82,14 +89,14 @@ export default function LoginPage() {
             className="text-xl font-semibold tracking-tight"
             style={{ color: 'var(--fl-text-pri)' }}
           >
-            Đăng nhập
+            {dict.auth.login}
           </h1>
           <p className="text-xs mt-1 leading-relaxed" style={{ color: 'var(--fl-text-sec)' }}>
-            Lưu và đồng bộ giao diện, lối tắt và ghi chú của bạn.
+            {dict.auth.loginPageSubtitle}
           </p>
         </div>
 
-        <AuthForm onSuccess={(u) => void handleSuccess(u)} />
+        <AuthForm dict={dict} onSuccess={(u) => void handleSuccess(u)} />
       </main>
     </div>
   );

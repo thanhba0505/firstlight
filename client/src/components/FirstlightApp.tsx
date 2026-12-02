@@ -1,22 +1,23 @@
 'use client';
 
 import type { MouseEvent as ReactMouseEvent } from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   fetchCloudStartpage,
   fetchSession,
+  fetchStartpageMeta,
   fetchWeather,
   logoutSession,
   syncCloudStartpage,
 } from '@/lib/api';
 import {
   createDefaultSnapshot,
-  FX_LABELS,
+  DEFAULT_QUICK_BANGS,
   FX_ORDER,
-  MOOD_META,
   MOOD_ORDER,
   resolveCircadianMood,
 } from '@/lib/defaults';
+import { getDict } from '@/lib/i18n';
 import {
   clearLocalSnapshot,
   loadCacheMeta,
@@ -26,13 +27,16 @@ import {
 } from '@/lib/storage';
 import type {
   BookmarkItem,
+  ClockFormat,
   FxPresetId,
+  LocaleCode,
   MoodId,
+  SearchBangItem,
   SearchEngineName,
   SessionUser,
   StartpageSnapshot,
   WeatherData,
-  WidgetVisibility,
+  WeatherLocation,
 } from '@/lib/types';
 import { AccountDrawer } from './AccountDrawer';
 import { AmbientWidgetsGrid } from './AmbientWidgetsGrid';
@@ -45,6 +49,11 @@ import { SolarClockHero } from './SolarClockHero';
 import { ThemeGalleryModal } from './ThemeGalleryModal';
 import { TopAmbientBar } from './TopAmbientBar';
 
+const DEFAULT_LAT = 10.8231;
+const DEFAULT_LON = 106.6297;
+const DEFAULT_SUNRISE = 354;
+const DEFAULT_SUNSET = 1058;
+
 export function FirstlightApp() {
   const [snapshot, setSnapshot] = useState<StartpageSnapshot>(() => createDefaultSnapshot());
   const [hydrated, setHydrated] = useState(false);
@@ -53,6 +62,7 @@ export function FirstlightApp() {
   const [accountOpen, setAccountOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
+  const [locatingGps, setLocatingGps] = useState(false);
   const [user, setUser] = useState<SessionUser | null>(null);
   const [syncStatus, setSyncStatus] = useState<'local' | 'syncing' | 'synced'>('local');
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
@@ -64,6 +74,23 @@ export function FirstlightApp() {
   const syncTimerRef = useRef<number | null>(null);
   const userRef = useRef<SessionUser | null>(null);
 
+  const locale: LocaleCode = snapshot.widgetVisibility.locale === 'en' ? 'en' : 'vi';
+  const dict = useMemo(() => getDict(locale), [locale]);
+  const dictRef = useRef(dict);
+  dictRef.current = dict;
+
+  const clockFormat: ClockFormat = snapshot.widgetVisibility.clockFormat ?? '24h';
+  const showSeconds = Boolean(snapshot.widgetVisibility.showSeconds);
+  const showQuickBangs = snapshot.widgetVisibility.showQuickBangs !== false;
+  const weatherLocation = snapshot.widgetVisibility.weatherLocation ?? null;
+  const quickBangs: SearchBangItem[] = useMemo(
+    () =>
+      snapshot.widgetVisibility.customBangs && snapshot.widgetVisibility.customBangs.length > 0
+        ? snapshot.widgetVisibility.customBangs
+        : DEFAULT_QUICK_BANGS,
+    [snapshot.widgetVisibility.customBangs],
+  );
+
   const showToast = useCallback((message: string) => {
     setToastMsg(message);
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
@@ -72,7 +99,7 @@ export function FirstlightApp() {
     }, 2400);
   }, []);
 
-  // Cache-First instant hydration (< 50ms): load localStorage directly; only pull Cloud on fresh device/login
+  // Cache-First instant hydration (< 50ms) + lightweight background revision check for multi-device sync
   useEffect(() => {
     const local = loadLocalSnapshot();
     const meta = loadCacheMeta();
@@ -82,24 +109,21 @@ export function FirstlightApp() {
     setHydrated(true);
 
     let cancelled = false;
-    void fetchWeather().then((data) => {
-      if (!cancelled && data) setWeather(data);
-    });
 
     void fetchSession().then(async (session) => {
-      if (cancelled) return;
-      if (!session.authenticated || !session.user) {
-        return;
-      }
+      if (cancelled || !session.authenticated || !session.user) return;
 
       setUser(session.user);
       userRef.current = session.user;
 
-      // Cache-First optimization: if local cache already belongs to this signed-in user,
-      // skip heavy DB read on every new tab open — user can still sync anytime or changes auto-push!
-      if (meta.userId === session.user.id && meta.lastSyncedAt) {
+      const hasOwnCache = meta.userId === session.user.id && Boolean(meta.lastSyncedAt);
+      if (hasOwnCache) {
         setSyncStatus('synced');
-        return;
+        // Lightweight background revision check: only pull full snapshot when another device has newer data
+        const cloudMeta = await fetchStartpageMeta();
+        if (cancelled || !cloudMeta || cloudMeta.revision <= local.revision) {
+          return;
+        }
       }
 
       setSyncStatus('syncing');
@@ -122,15 +146,30 @@ export function FirstlightApp() {
     };
   }, []);
 
-  // Sync CSS custom properties & HTML data-mood attribute
+  // Fetch weather whenever hydrated or weather coordinates change
+  const weatherLat = weatherLocation?.lat ?? DEFAULT_LAT;
+  const weatherLon = weatherLocation?.lon ?? DEFAULT_LON;
+  useEffect(() => {
+    if (!hydrated) return;
+    let cancelled = false;
+    void fetchWeather(weatherLat, weatherLon).then((data) => {
+      if (!cancelled && data) setWeather(data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrated, weatherLat, weatherLon]);
+
+  // Sync CSS custom properties, data-mood, and document language
   useEffect(() => {
     document.documentElement.setAttribute('data-mood', snapshot.mood);
+    document.documentElement.lang = locale;
     document.documentElement.style.setProperty('--fl-blur', `${snapshot.blurPx}px`);
     document.documentElement.style.setProperty(
       '--fl-surface-alpha',
       String(snapshot.surfaceOpacity / 100),
     );
-  }, [snapshot.mood, snapshot.blurPx, snapshot.surfaceOpacity]);
+  }, [snapshot.mood, snapshot.blurPx, snapshot.surfaceOpacity, locale]);
 
   const commitSnapshot = useCallback((updater: (prev: StartpageSnapshot) => StartpageSnapshot) => {
     setSnapshot((prev) => {
@@ -138,7 +177,6 @@ export function FirstlightApp() {
         ...updater(prev),
         updatedAt: new Date().toISOString(),
       };
-      // Always update local cache immediately for instant next tab load
       saveLocalSnapshot(next);
 
       const activeUser = userRef.current;
@@ -149,6 +187,12 @@ export function FirstlightApp() {
           void syncCloudStartpage(next).then((saved) => {
             if (saved) {
               const nowIso = new Date().toISOString();
+              // Keep local revision aligned with server so background revision check stays accurate
+              setSnapshot((current) => {
+                const updated = { ...current, revision: saved.revision };
+                saveLocalSnapshot(updated);
+                return updated;
+              });
               saveCacheMeta({ userId: activeUser.id, lastSyncedAt: nowIso });
               setLastSyncedAt(nowIso);
               setSyncStatus('synced');
@@ -197,7 +241,7 @@ export function FirstlightApp() {
       const idx = MOOD_ORDER.indexOf(snapshot.mood);
       const next = MOOD_ORDER[(idx + 1) % MOOD_ORDER.length];
       applyMoodWithReveal(next, event);
-      showToast(`Nhịp sáng: ${MOOD_META[next].label}`);
+      showToast(dictRef.current.toasts.moodChanged(dictRef.current.moods[next].label));
     },
     [snapshot.mood, applyMoodWithReveal, showToast],
   );
@@ -206,16 +250,36 @@ export function FirstlightApp() {
     const idx = FX_ORDER.indexOf(snapshot.fxPreset);
     const next = FX_ORDER[(idx + 1) % FX_ORDER.length];
     commitSnapshot((prev) => ({ ...prev, fxPreset: next }));
-    showToast(`Hiệu ứng chuột: ${FX_LABELS[next].label}`);
+    showToast(dictRef.current.toasts.fxChanged(dictRef.current.fx[next].label));
   }, [snapshot.fxPreset, commitSnapshot, showToast]);
 
   const handleToggleMotion = useCallback(() => {
     commitSnapshot((prev) => {
       const nextPaused = !prev.motionPaused;
-      showToast(nextPaused ? 'Đã tạm dừng hiệu ứng nền & chuột' : 'Đã bật lại Horizon Light Field');
+      showToast(
+        nextPaused ? dictRef.current.toasts.motionPaused : dictRef.current.toasts.motionResumed,
+      );
       return { ...prev, motionPaused: nextPaused };
     });
   }, [commitSnapshot, showToast]);
+
+  const handleChangeLocale = useCallback(
+    (nextLocale: LocaleCode) => {
+      commitSnapshot((prev) => ({
+        ...prev,
+        widgetVisibility: {
+          ...prev.widgetVisibility,
+          locale: nextLocale,
+        },
+      }));
+      showToast(getDict(nextLocale).toasts.languageChanged);
+    },
+    [commitSnapshot, showToast],
+  );
+
+  const handleToggleLocale = useCallback(() => {
+    handleChangeLocale(locale === 'vi' ? 'en' : 'vi');
+  }, [locale, handleChangeLocale]);
 
   // Global keyboard shortcuts
   useEffect(() => {
@@ -224,6 +288,7 @@ export function FirstlightApp() {
       const editing =
         activeEl?.tagName === 'INPUT' ||
         activeEl?.tagName === 'TEXTAREA' ||
+        activeEl?.tagName === 'SELECT' ||
         Boolean(activeEl?.isContentEditable);
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -310,7 +375,40 @@ export function FirstlightApp() {
             },
       ),
     }));
-    showToast('Đã thêm tiêu điểm mới');
+    showToast(dict.toasts.taskAdded);
+  };
+
+  const handleUpdateTask = (taskId: string, text: string) => {
+    commitSnapshot((prev) => ({
+      ...prev,
+      workspaces: prev.workspaces.map((ws) =>
+        ws.slug !== primarySpace.slug
+          ? ws
+          : {
+              ...ws,
+              focusTasks: ws.focusTasks.map((t) => (t.id === taskId ? { ...t, text } : t)),
+            },
+      ),
+    }));
+  };
+
+  const handleClearDoneTasks = () => {
+    const doneCount = primarySpace.focusTasks.filter((t) => t.isDone).length;
+    if (doneCount === 0) return;
+    commitSnapshot((prev) => ({
+      ...prev,
+      workspaces: prev.workspaces.map((ws) =>
+        ws.slug !== primarySpace.slug
+          ? ws
+          : {
+              ...ws,
+              focusTasks: ws.focusTasks
+                .filter((t) => !t.isDone)
+                .map((t, idx) => ({ ...t, sortOrder: idx })),
+            },
+      ),
+    }));
+    showToast(dict.toasts.taskCleared(doneCount));
   };
 
   const handleDeleteTask = (taskId: string) => {
@@ -346,10 +444,49 @@ export function FirstlightApp() {
             },
       ),
     }));
-    showToast(`Đã thêm "${item.label}" vào Dock`);
+    showToast(dict.toasts.bookmarkAdded(item.label));
   };
 
-  const handleRenameBookmark = (id: string) => {
+  const handleUpdateBookmark = (id: string, patch: Omit<BookmarkItem, 'id' | 'sortOrder'>) => {
+    commitSnapshot((prev) => ({
+      ...prev,
+      workspaces: prev.workspaces.map((ws) =>
+        ws.slug !== primarySpace.slug
+          ? ws
+          : {
+              ...ws,
+              bookmarks: ws.bookmarks.map((bm) => (bm.id === id ? { ...bm, ...patch } : bm)),
+            },
+      ),
+    }));
+    showToast(dict.toasts.bookmarkUpdated);
+  };
+
+  const handleReorderBookmarks = (fromIndex: number, toIndex: number) => {
+    commitSnapshot((prev) => ({
+      ...prev,
+      workspaces: prev.workspaces.map((ws) => {
+        if (ws.slug !== primarySpace.slug) return ws;
+        if (
+          fromIndex < 0 ||
+          toIndex < 0 ||
+          fromIndex >= ws.bookmarks.length ||
+          toIndex >= ws.bookmarks.length
+        ) {
+          return ws;
+        }
+        const nextBookmarks = [...ws.bookmarks];
+        const [moved] = nextBookmarks.splice(fromIndex, 1);
+        nextBookmarks.splice(toIndex, 0, moved);
+        return {
+          ...ws,
+          bookmarks: nextBookmarks.map((bm, idx) => ({ ...bm, sortOrder: idx })),
+        };
+      }),
+    }));
+  };
+
+  const handleToggleStarBookmark = (id: string) => {
     commitSnapshot((prev) => ({
       ...prev,
       workspaces: prev.workspaces.map((ws) =>
@@ -378,11 +515,90 @@ export function FirstlightApp() {
           ? ws
           : {
               ...ws,
-              bookmarks: ws.bookmarks.filter((bm) => bm.id !== id),
+              bookmarks: ws.bookmarks
+                .filter((bm) => bm.id !== id)
+                .map((bm, idx) => ({ ...bm, sortOrder: idx })),
             },
       ),
     }));
-    showToast('Đã xóa lối tắt khỏi Dock');
+    showToast(dict.toasts.bookmarkDeleted);
+  };
+
+  const handleDetectGpsLocation = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      showToast(dict.toasts.gpsUnsupported);
+      return;
+    }
+    setLocatingGps(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const nextLoc: WeatherLocation = {
+          name: `${pos.coords.latitude.toFixed(2)}, ${pos.coords.longitude.toFixed(2)}`,
+          lat: Number(pos.coords.latitude.toFixed(4)),
+          lon: Number(pos.coords.longitude.toFixed(4)),
+        };
+        commitSnapshot((prev) => ({
+          ...prev,
+          widgetVisibility: {
+            ...prev.widgetVisibility,
+            weatherLocation: nextLoc,
+          },
+        }));
+        setLocatingGps(false);
+        showToast(dict.toasts.gpsSuccess);
+      },
+      () => {
+        setLocatingGps(false);
+        showToast(dict.toasts.gpsFailed);
+      },
+      { timeout: 8000, maximumAge: 600000 },
+    );
+  };
+
+  const handleAddCustomBang = (bang: SearchBangItem) => {
+    commitSnapshot((prev) => {
+      const current =
+        prev.widgetVisibility.customBangs && prev.widgetVisibility.customBangs.length > 0
+          ? prev.widgetVisibility.customBangs
+          : DEFAULT_QUICK_BANGS;
+      const filtered = current.filter((b) => b.code.toLowerCase() !== bang.code.toLowerCase());
+      return {
+        ...prev,
+        widgetVisibility: {
+          ...prev.widgetVisibility,
+          customBangs: [...filtered, bang].slice(0, 10),
+        },
+      };
+    });
+    showToast(dict.toasts.bangAdded(bang.code));
+  };
+
+  const handleRemoveCustomBang = (code: string) => {
+    commitSnapshot((prev) => {
+      const current =
+        prev.widgetVisibility.customBangs && prev.widgetVisibility.customBangs.length > 0
+          ? prev.widgetVisibility.customBangs
+          : DEFAULT_QUICK_BANGS;
+      const nextBangs = current.filter((b) => b.code !== code);
+      return {
+        ...prev,
+        widgetVisibility: {
+          ...prev.widgetVisibility,
+          customBangs: nextBangs.length > 0 ? nextBangs : DEFAULT_QUICK_BANGS,
+        },
+      };
+    });
+  };
+
+  const handleResetCustomBangs = () => {
+    commitSnapshot((prev) => ({
+      ...prev,
+      widgetVisibility: {
+        ...prev.widgetVisibility,
+        customBangs: [...DEFAULT_QUICK_BANGS],
+      },
+    }));
+    showToast(dict.toasts.bangReset);
   };
 
   const handleExportJson = () => {
@@ -393,7 +609,7 @@ export function FirstlightApp() {
     link.download = `firstlight-backup-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     URL.revokeObjectURL(url);
-    showToast('Đã xuất tệp sao lưu Firstlight JSON');
+    showToast(dict.toasts.exported);
   };
 
   const handleImportJson = (raw: string) => {
@@ -405,7 +621,7 @@ export function FirstlightApp() {
         !('workspaces' in parsed) ||
         !Array.isArray((parsed as { workspaces: unknown }).workspaces)
       ) {
-        showToast('Tệp JSON không đúng định dạng Firstlight');
+        showToast(dict.toasts.invalidJson);
         return;
       }
       const imported = parsed as Partial<StartpageSnapshot>;
@@ -418,9 +634,9 @@ export function FirstlightApp() {
         },
         workspaces: imported.workspaces ?? prev.workspaces,
       }));
-      showToast('Đã khôi phục cấu hình Firstlight từ JSON');
+      showToast(dict.toasts.imported);
     } catch {
-      showToast('Không thể đọc tệp JSON');
+      showToast(dict.toasts.readJsonFailed);
     }
   };
 
@@ -428,7 +644,7 @@ export function FirstlightApp() {
     setUser(loggedInUser);
     userRef.current = loggedInUser;
     setSyncStatus('syncing');
-    showToast(`Chào mừng ${loggedInUser.username}! Đang đồng bộ cài đặt...`);
+    showToast(dict.toasts.welcomeSyncing(loggedInUser.username));
 
     const cloud = await fetchCloudStartpage();
     const nowIso = new Date().toISOString();
@@ -439,13 +655,16 @@ export function FirstlightApp() {
       saveLocalSnapshot(merged);
     } else {
       const saved = await syncCloudStartpage(snapshot);
-      if (saved) saveLocalSnapshot(saved);
+      if (saved) {
+        setSnapshot((prev) => ({ ...prev, revision: saved.revision }));
+        saveLocalSnapshot(saved);
+      }
     }
 
     saveCacheMeta({ userId: loggedInUser.id, lastSyncedAt: nowIso });
     setLastSyncedAt(nowIso);
     setSyncStatus('synced');
-    showToast('Đã đồng bộ cài đặt Cloud & cập nhật Cache');
+    showToast(dict.toasts.synced);
   };
 
   const handleManualSync = async () => {
@@ -462,10 +681,10 @@ export function FirstlightApp() {
       saveCacheMeta({ userId: activeUser.id, lastSyncedAt: nowIso });
       setLastSyncedAt(nowIso);
       setSyncStatus('synced');
-      showToast('Đã tải bản mới nhất từ Cloud vào Cache');
+      showToast(dict.toasts.synced);
     } else {
       setSyncStatus('synced');
-      showToast('Không thể kết nối Cloud, đang dùng Cache cục bộ');
+      showToast(dict.toasts.syncFailed);
     }
   };
 
@@ -478,7 +697,7 @@ export function FirstlightApp() {
       clearLocalSnapshot();
       setSnapshot(createDefaultSnapshot());
       setAccountOpen(false);
-      showToast('Đã đăng xuất và khôi phục cài đặt mặc định');
+      showToast(dict.toasts.signedOut);
     });
   };
 
@@ -501,11 +720,15 @@ export function FirstlightApp() {
           motionPaused={snapshot.motionPaused}
           showWeather={snapshot.widgetVisibility.weather}
           weather={weather}
+          weatherCityName={weatherLocation?.name ?? null}
+          locale={locale}
+          dict={dict}
           user={user}
           syncStatus={syncStatus}
           onCycleMood={handleCycleMood}
           onToggleMotion={handleToggleMotion}
           onCycleFxPreset={handleCycleFxPreset}
+          onToggleLocale={handleToggleLocale}
           onOpenGallery={() => setGalleryOpen(true)}
           onOpenCustomize={() => setDrawerOpen(true)}
           onOpenAccount={() => setAccountOpen(true)}
@@ -515,13 +738,21 @@ export function FirstlightApp() {
           <SolarClockHero
             mood={snapshot.mood}
             showSolarArc={snapshot.widgetVisibility.solar}
+            clockFormat={clockFormat}
+            showSeconds={showSeconds}
+            sunriseMinutes={weather?.sunriseMinutes ?? DEFAULT_SUNRISE}
+            sunsetMinutes={weather?.sunsetMinutes ?? DEFAULT_SUNSET}
             username={user?.username ?? null}
+            dict={dict}
           />
 
           <SmartOmnibar
             inputRef={omnibarRef}
             searchEngine={snapshot.searchEngine}
             activeBang={activeBang}
+            quickBangs={quickBangs}
+            showQuickBangs={showQuickBangs}
+            dict={dict}
             onChangeEngine={(engine: SearchEngineName) =>
               commitSnapshot((prev) => ({ ...prev, searchEngine: engine }))
             }
@@ -535,13 +766,14 @@ export function FirstlightApp() {
             motionPaused={snapshot.motionPaused}
             tasks={primarySpace.focusTasks}
             scratchpad={snapshot.scratchpad}
-            user={user}
             syncStatus={syncStatus}
+            dict={dict}
             onToggleTask={handleToggleTask}
             onAddTask={handleAddTask}
+            onUpdateTask={handleUpdateTask}
+            onClearDoneTasks={handleClearDoneTasks}
             onDeleteTask={handleDeleteTask}
             onChangeScratchpad={(val) => commitSnapshot((prev) => ({ ...prev, scratchpad: val }))}
-            onOpenAccount={() => setAccountOpen(true)}
           />
         </section>
 
@@ -550,8 +782,11 @@ export function FirstlightApp() {
             mood={snapshot.mood}
             motionPaused={snapshot.motionPaused}
             bookmarks={primarySpace.bookmarks}
+            dict={dict}
             onAddBookmark={handleAddBookmark}
-            onRenameBookmark={handleRenameBookmark}
+            onUpdateBookmark={handleUpdateBookmark}
+            onReorderBookmarks={handleReorderBookmarks}
+            onToggleStarBookmark={handleToggleStarBookmark}
             onDeleteBookmark={handleDeleteBookmark}
           />
         </footer>
@@ -562,6 +797,7 @@ export function FirstlightApp() {
         user={user}
         syncStatus={syncStatus}
         lastSyncedAt={lastSyncedAt}
+        dict={dict}
         onClose={() => setAccountOpen(false)}
         onAuthSuccess={(u) => void handleAuthSuccess(u)}
         onManualSync={() => void handleManualSync()}
@@ -571,7 +807,11 @@ export function FirstlightApp() {
       <CustomizeDrawer
         open={drawerOpen}
         snapshot={snapshot}
+        locale={locale}
+        dict={dict}
+        locatingGps={locatingGps}
         onClose={() => setDrawerOpen(false)}
+        onChangeLocale={handleChangeLocale}
         onSelectMood={(mood, evt) => applyMoodWithReveal(mood, evt)}
         onToggleAutoCircadian={() =>
           commitSnapshot((prev) => {
@@ -583,9 +823,31 @@ export function FirstlightApp() {
             };
           })
         }
+        onChangeClockFormat={(fmt) =>
+          commitSnapshot((prev) => ({
+            ...prev,
+            widgetVisibility: { ...prev.widgetVisibility, clockFormat: fmt },
+          }))
+        }
+        onToggleShowSeconds={() =>
+          commitSnapshot((prev) => ({
+            ...prev,
+            widgetVisibility: {
+              ...prev.widgetVisibility,
+              showSeconds: !prev.widgetVisibility.showSeconds,
+            },
+          }))
+        }
+        onSelectWeatherLocation={(loc) =>
+          commitSnapshot((prev) => ({
+            ...prev,
+            widgetVisibility: { ...prev.widgetVisibility, weatherLocation: loc },
+          }))
+        }
+        onDetectGpsLocation={handleDetectGpsLocation}
         onSelectFxPreset={(preset: FxPresetId) => {
           commitSnapshot((prev) => ({ ...prev, fxPreset: preset }));
-          showToast(`Hiệu ứng chuột: ${FX_LABELS[preset].label}`);
+          showToast(dict.toasts.fxChanged(dict.fx[preset].label));
         }}
         onToggleMotionPaused={handleToggleMotion}
         onChangeMotionAmplitude={(val) =>
@@ -595,7 +857,7 @@ export function FirstlightApp() {
         onChangeSurfaceOpacity={(val) =>
           commitSnapshot((prev) => ({ ...prev, surfaceOpacity: val }))
         }
-        onToggleWidget={(key: keyof WidgetVisibility) =>
+        onToggleWidget={(key) =>
           commitSnapshot((prev) => ({
             ...prev,
             widgetVisibility: {
@@ -604,18 +866,32 @@ export function FirstlightApp() {
             },
           }))
         }
+        onToggleQuickBangs={() =>
+          commitSnapshot((prev) => ({
+            ...prev,
+            widgetVisibility: {
+              ...prev.widgetVisibility,
+              showQuickBangs: prev.widgetVisibility.showQuickBangs === false,
+            },
+          }))
+        }
+        onAddCustomBang={handleAddCustomBang}
+        onRemoveCustomBang={handleRemoveCustomBang}
+        onResetCustomBangs={handleResetCustomBangs}
         onExportJson={handleExportJson}
         onImportJson={handleImportJson}
         onResetDefaults={() => {
           commitSnapshot(() => createDefaultSnapshot());
-          showToast('Đã đặt lại cấu hình Firstlight mặc định');
+          showToast(dict.toasts.resetDone);
         }}
       />
 
       <CommandPalette
         open={paletteOpen}
         bookmarks={primarySpace.bookmarks}
+        quickBangs={quickBangs}
         motionPaused={snapshot.motionPaused}
+        dict={dict}
         onClose={() => setPaletteOpen(false)}
         onActivateBang={(code) => {
           setActiveBang(code);
@@ -624,6 +900,7 @@ export function FirstlightApp() {
         onCycleFxPreset={handleCycleFxPreset}
         onOpenGallery={() => setGalleryOpen(true)}
         onToggleMotion={handleToggleMotion}
+        onToggleLocale={handleToggleLocale}
         onOpenCustomize={() => setDrawerOpen(true)}
         onOpenAccount={() => setAccountOpen(true)}
       />
@@ -631,10 +908,11 @@ export function FirstlightApp() {
       <ThemeGalleryModal
         open={galleryOpen}
         activeMood={snapshot.mood}
+        dict={dict}
         onClose={() => setGalleryOpen(false)}
         onPickMood={(mood, evt) => {
           applyMoodWithReveal(mood, evt);
-          showToast(`Đã chuyển sang theme ${MOOD_META[mood].label}`);
+          showToast(dict.toasts.moodChanged(dict.moods[mood].label));
         }}
       />
 

@@ -3,8 +3,8 @@
 import type { KeyboardEvent } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
-import { SEARCH_BANGS } from '@/lib/defaults';
-import type { BookmarkItem } from '@/lib/types';
+import type { FirstlightDict } from '@/lib/i18n';
+import type { BookmarkItem, SearchBangItem } from '@/lib/types';
 
 interface PaletteCommand {
   id: string;
@@ -20,12 +20,15 @@ interface PaletteCommand {
 interface CommandPaletteProps {
   open: boolean;
   bookmarks: BookmarkItem[];
+  quickBangs: SearchBangItem[];
   motionPaused: boolean;
+  dict: FirstlightDict;
   onClose: () => void;
   onActivateBang: (code: string) => void;
   onCycleFxPreset: () => void;
   onOpenGallery: () => void;
   onToggleMotion: () => void;
+  onToggleLocale: () => void;
   onOpenCustomize: () => void;
   onOpenAccount: () => void;
 }
@@ -33,12 +36,15 @@ interface CommandPaletteProps {
 export function CommandPalette({
   open,
   bookmarks,
+  quickBangs,
   motionPaused,
+  dict,
   onClose,
   onActivateBang,
   onCycleFxPreset,
   onOpenGallery,
   onToggleMotion,
+  onToggleLocale,
   onOpenCustomize,
   onOpenAccount,
 }: CommandPaletteProps) {
@@ -57,74 +63,84 @@ export function CommandPalette({
   const commands = useMemo<PaletteCommand[]>(() => {
     const bookmarkCmds: PaletteCommand[] = bookmarks.map((bm) => ({
       id: `bm-${bm.id}`,
-      group: 'Lối tắt & Bookmarks',
+      group: dict.palette.groupBookmarks,
       badge: bm.glyph,
       color: bm.accentHex,
       title: bm.label,
       subtitle: bm.url,
-      hint: '↵ Mở',
+      hint: dict.palette.openHint,
       run: () => window.open(bm.url, '_blank', 'noopener,noreferrer'),
     }));
 
-    const bangCmds: PaletteCommand[] = Object.values(SEARCH_BANGS).map((b) => ({
+    const bangCmds: PaletteCommand[] = quickBangs.map((b) => ({
       id: `bang-${b.code}`,
-      group: 'Tìm nhanh (Search Bangs)',
+      group: dict.palette.groupBangs,
       badge: b.code,
       color: '#fbbf24',
-      title: `Tìm trên ${b.name}`,
-      subtitle: `Kích hoạt chip ${b.code} trên Omnibar`,
-      hint: 'Bang',
+      title: dict.palette.searchOn(b.name),
+      subtitle: dict.palette.bangSubtitle(b.code),
+      hint: b.code,
       run: () => onActivateBang(b.code),
     }));
 
     const quickCmds: PaletteCommand[] = [
       {
         id: 'cmd-fx',
-        group: 'Hành động nhanh',
+        group: dict.palette.groupActions,
         badge: '✦',
         color: '#fbbf24',
-        title: 'Đổi hiệu ứng chuột (Dawn Rays / Firefly / Constellation / Aurora)',
-        subtitle: '5 trạng thái tương tác ánh sáng quanh con trỏ',
+        title: dict.palette.actionFx,
+        subtitle: dict.palette.actionFxSub,
         hint: 'E',
         run: onCycleFxPreset,
       },
       {
         id: 'cmd-gallery',
-        group: 'Hành động nhanh',
+        group: dict.palette.groupActions,
         badge: '4T',
         color: '#fbbf24',
-        title: 'Mở Gallery so sánh 4 Themes',
+        title: dict.palette.actionThemes,
         subtitle: 'Dawn · Daylight · Golden Dusk · Midnight',
-        hint: 'View',
+        hint: 'T',
         run: onOpenGallery,
       },
       {
         id: 'cmd-motion',
-        group: 'Hành động nhanh',
+        group: dict.palette.groupActions,
         badge: 'M',
         color: '#38bdf8',
-        title: motionPaused ? 'Bật hiệu ứng nền & chuột' : 'Tạm dừng hiệu ứng nền & chuột',
-        subtitle: 'Horizon Light Field v2',
+        title: motionPaused ? dict.palette.actionMotionOn : dict.palette.actionMotionOff,
+        subtitle: 'Horizon Light Field',
         hint: 'M',
         run: onToggleMotion,
       },
       {
+        id: 'cmd-lang',
+        group: dict.palette.groupActions,
+        badge: dict.locale.toUpperCase(),
+        color: '#34d399',
+        title: dict.palette.actionLanguage,
+        subtitle: 'Tiếng Việt ↔ English',
+        hint: 'VI/EN',
+        run: onToggleLocale,
+      },
+      {
         id: 'cmd-account',
-        group: 'Hành động nhanh',
+        group: dict.palette.groupActions,
         badge: 'AC',
         color: '#a78bfa',
-        title: 'Mở bảng Tài khoản & Đồng bộ Cloud',
-        subtitle: 'Đăng nhập, xem trạng thái cache và đồng bộ cài đặt',
+        title: dict.palette.actionAccount,
+        subtitle: dict.account.syncTitle,
         hint: 'User',
         run: onOpenAccount,
       },
       {
         id: 'cmd-customize',
-        group: 'Hành động nhanh',
+        group: dict.palette.groupActions,
         badge: '⌘,',
         color: '#34d399',
-        title: 'Mở bảng Tùy biến không gian',
-        subtitle: 'Độ mờ kính, biên độ FX, theme & JSON export',
+        title: dict.palette.actionCustomize,
+        subtitle: dict.customize.clockAndWeather,
         hint: '⌘,',
         run: onOpenCustomize,
       },
@@ -133,11 +149,14 @@ export function CommandPalette({
     return [...bookmarkCmds, ...bangCmds, ...quickCmds];
   }, [
     bookmarks,
+    quickBangs,
     motionPaused,
+    dict,
     onActivateBang,
     onCycleFxPreset,
     onOpenGallery,
     onToggleMotion,
+    onToggleLocale,
     onOpenCustomize,
     onOpenAccount,
   ]);
@@ -199,7 +218,7 @@ export function CommandPalette({
               setActiveIndex(0);
             }}
             onKeyDown={handleKeyDown}
-            placeholder="Tìm lối tắt, search bang hoặc lệnh nhanh..."
+            placeholder={dict.palette.placeholder}
             className="flex-1 bg-transparent border-0 outline-none text-sm"
             style={{ color: 'var(--fl-text-pri)' }}
           />
@@ -214,7 +233,7 @@ export function CommandPalette({
         <div className="p-2 max-h-[55vh] overflow-y-auto custom-scrollbar flex flex-col gap-0.5">
           {filtered.length === 0 ? (
             <div className="py-10 text-center text-xs" style={{ color: 'var(--fl-text-sec)' }}>
-              Không tìm thấy kết quả phù hợp
+              {dict.palette.empty}
             </div>
           ) : (
             filtered.map((cmd, idx) => {

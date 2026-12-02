@@ -8,6 +8,9 @@ interface GoogleSignInButtonProps {
   onError?: (error: string) => void;
   disabled?: boolean;
   label?: string;
+  connectingLabel?: string;
+  errorFallback?: string;
+  notConfiguredText?: string;
 }
 
 interface GoogleAuthMessage {
@@ -44,6 +47,9 @@ export function GoogleSignInButton({
   onError,
   disabled = false,
   label = 'Tiếp tục với Google',
+  connectingLabel = 'Đang kết nối Google...',
+  errorFallback = 'Đăng nhập bằng Google thất bại.',
+  notConfiguredText = 'Chưa cấu hình Google Sign-In.',
 }: GoogleSignInButtonProps) {
   const [isProcessing, setIsProcessing] = useState(false);
   const popupRef = useRef<Window | null>(null);
@@ -79,7 +85,7 @@ export function GoogleSignInButton({
     if (disabled || isProcessing) return;
 
     if (!clientId) {
-      onError?.('Chưa cấu hình Google Client ID (NEXT_PUBLIC_GOOGLE_CLIENT_ID).');
+      onError?.(notConfiguredText);
       return;
     }
 
@@ -137,10 +143,7 @@ export function GoogleSignInButton({
         cleanupPopupListeners();
         void Promise.resolve(onSuccess(payload.credential))
           .catch((err: unknown) => {
-            const msg =
-              err instanceof Error
-                ? err.message
-                : 'Đăng nhập bằng Google thất bại. Vui lòng thử lại.';
+            const msg = err instanceof Error ? err.message : errorFallback;
             onError?.(msg);
           })
           .finally(() => {
@@ -148,7 +151,7 @@ export function GoogleSignInButton({
           });
       } else if (payload.type === 'GOOGLE_AUTH_ERROR') {
         cleanupPopupListeners();
-        onError?.(payload.error || 'Đăng nhập bằng Google bị hủy hoặc gặp lỗi.');
+        onError?.(payload.error || errorFallback);
         setIsProcessing(false);
       }
     };
@@ -186,7 +189,7 @@ export function GoogleSignInButton({
             className="w-4 h-4 animate-spin shrink-0"
             style={{ color: 'var(--fl-accent)' }}
           />
-          <span>Đang kết nối Google...</span>
+          <span>{connectingLabel}</span>
         </>
       ) : (
         <>

@@ -66,10 +66,30 @@ describe('sync-merge.util', () => {
   });
 
   it('fills missing widget visibility flags and increments revisions monotonically', () => {
-    const vis = normalizeWidgetVisibility({ solar: false, grain: false });
+    const vis = normalizeWidgetVisibility({
+      solar: false,
+      grain: false,
+      locale: 'en',
+      clockFormat: '12h',
+      showSeconds: true,
+      showQuickBangs: false,
+      weatherLocation: { name: 'Hà Nội', lat: 21.0285, lon: 105.8542 },
+      customBangs: [
+        { code: 'gpt', name: 'ChatGPT', urlTemplate: 'chatgpt.com/?q=' },
+        { code: '!gpt', name: 'Duplicate', urlTemplate: 'https://example.com' },
+      ],
+    });
     expect(vis.solar).toBe(false);
     expect(vis.grain).toBe(false);
     expect(vis.focus).toBe(true);
+    expect(vis.locale).toBe('en');
+    expect(vis.clockFormat).toBe('12h');
+    expect(vis.showSeconds).toBe(true);
+    expect(vis.showQuickBangs).toBe(false);
+    expect(vis.weatherLocation?.name).toBe('Hà Nội');
+    expect(vis.customBangs).toEqual([
+      { code: '!gpt', name: 'ChatGPT', urlTemplate: 'https://chatgpt.com/?q=' },
+    ]);
     expect(resolveNextRevision(null)).toBe(1);
     expect(resolveNextRevision(4)).toBe(5);
   });

@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SyncStartpageDto } from './dto/sync-startpage.dto';
 import { createDefaultSnapshot } from './startpage-defaults';
-import { StartpageSnapshot, WorkspaceSnapshot } from './startpage.types';
+import { StartpageMetaResponse, StartpageSnapshot, WorkspaceSnapshot } from './startpage.types';
 import {
   clampNumber,
   normalizeWidgetVisibility,
@@ -25,6 +25,22 @@ export class StartpageService {
     const defaults = createDefaultSnapshot();
     await this.persistSnapshot(userId, defaults, 1);
     return (await this.readSnapshot(userId)) ?? defaults;
+  }
+
+  async getSnapshotMeta(userId: string): Promise<StartpageMetaResponse> {
+    const config = await this.prisma.startpageConfig.findUnique({
+      where: { userId },
+      select: { revision: true, updatedAt: true },
+    });
+
+    if (!config) {
+      return { revision: 0, updatedAt: null };
+    }
+
+    return {
+      revision: config.revision,
+      updatedAt: config.updatedAt.toISOString(),
+    };
   }
 
   async syncSnapshot(userId: string, dto: SyncStartpageDto): Promise<StartpageSnapshot> {

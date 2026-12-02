@@ -1,15 +1,19 @@
 'use client';
 
 import type { FormEvent, KeyboardEvent, RefObject } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Command, Search, X } from 'lucide-react';
 import { SEARCH_BANGS, SEARCH_ENGINES } from '@/lib/defaults';
-import type { SearchEngineName } from '@/lib/types';
+import type { FirstlightDict } from '@/lib/i18n';
+import type { SearchBangItem, SearchEngineName } from '@/lib/types';
 
 interface SmartOmnibarProps {
   inputRef: RefObject<HTMLInputElement | null>;
   searchEngine: SearchEngineName;
   activeBang: string | null;
+  quickBangs: SearchBangItem[];
+  showQuickBangs: boolean;
+  dict: FirstlightDict;
   onChangeEngine: (engine: SearchEngineName) => void;
   onChangeBang: (bang: string | null) => void;
   onOpenPalette: () => void;
@@ -17,12 +21,14 @@ interface SmartOmnibarProps {
 }
 
 const ENGINE_LIST: SearchEngineName[] = ['Google', 'Perplexity', 'GitHub', 'DuckDuckGo'];
-const QUICK_BANGS = ['!gh', '!ai', '!mdn', '!yt'];
 
 export function SmartOmnibar({
   inputRef,
   searchEngine,
   activeBang,
+  quickBangs,
+  showQuickBangs,
+  dict,
   onChangeEngine,
   onChangeBang,
   onOpenPalette,
@@ -31,6 +37,14 @@ export function SmartOmnibar({
   const [query, setQuery] = useState('');
   const [engineOpen, setEngineOpen] = useState(false);
   const engineMenuRef = useRef<HTMLDivElement | null>(null);
+
+  const bangMap = useMemo(() => {
+    const map: Record<string, SearchBangItem> = { ...SEARCH_BANGS };
+    for (const item of quickBangs) {
+      map[item.code.toLowerCase()] = item;
+    }
+    return map;
+  }, [quickBangs]);
 
   useEffect(() => {
     if (!engineOpen) return;
@@ -54,7 +68,7 @@ export function SmartOmnibar({
 
   const handleInputChange = (value: string) => {
     const bangMatch = value.match(/^(!\w+)\s$/);
-    if (bangMatch && SEARCH_BANGS[bangMatch[1].toLowerCase()]) {
+    if (bangMatch && bangMap[bangMatch[1].toLowerCase()]) {
       onChangeBang(bangMatch[1].toLowerCase());
       setQuery('');
       return;
@@ -73,15 +87,17 @@ export function SmartOmnibar({
     const trimmed = query.trim();
     if (!trimmed) return;
 
-    const bang = activeBang ? SEARCH_BANGS[activeBang] : null;
+    const bang = activeBang ? bangMap[activeBang] : null;
     const baseUrl = bang ? bang.urlTemplate : SEARCH_ENGINES[searchEngine].urlTemplate;
     const targetName = bang ? bang.name : searchEngine;
 
     window.open(`${baseUrl}${encodeURIComponent(trimmed)}`, '_blank', 'noopener,noreferrer');
-    onNotify(`Đang tìm "${trimmed}" trên ${targetName}`);
+    onNotify(dict.omnibar.searchingToast(trimmed, targetName));
     setQuery('');
     onChangeBang(null);
   };
+
+  const activeBangObj = activeBang ? bangMap[activeBang] : null;
 
   return (
     <div className="relative z-30 w-full max-w-[660px] flex flex-col gap-2.5">
@@ -113,7 +129,7 @@ export function SmartOmnibar({
             <div
               className="fl-glass-elevated absolute left-0 top-full mt-2 z-50 w-44 rounded-2xl p-1.5 flex flex-col gap-0.5"
               role="menu"
-              aria-label="Chọn công cụ tìm kiếm"
+              aria-label={dict.omnibar.selectEngineAria}
             >
               {ENGINE_LIST.map((engine) => (
                 <button
@@ -123,7 +139,7 @@ export function SmartOmnibar({
                   onClick={() => {
                     onChangeEngine(engine);
                     setEngineOpen(false);
-                    onNotify(`Đã đổi công cụ tìm kiếm sang ${engine}`);
+                    onNotify(dict.omnibar.engineChangedToast(engine));
                   }}
                   className="text-left px-3 py-2 rounded-xl text-xs cursor-pointer transition-colors hover:bg-white/10"
                   style={{
@@ -138,18 +154,18 @@ export function SmartOmnibar({
           ) : null}
         </div>
 
-        {activeBang && SEARCH_BANGS[activeBang] ? (
+        {activeBangObj ? (
           <span
             className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium shrink-0"
             style={{ background: 'var(--fl-accent-soft)', color: 'var(--fl-accent)' }}
           >
-            <span className="mono">{activeBang}</span>
-            <span>{SEARCH_BANGS[activeBang].name}</span>
+            <span className="mono">{activeBangObj.code}</span>
+            <span>{activeBangObj.name}</span>
             <button
               type="button"
               onClick={() => onChangeBang(null)}
               className="cursor-pointer opacity-80 hover:opacity-100"
-              aria-label="Xóa bang tìm kiếm"
+              aria-label={dict.omnibar.removeBangAria}
             >
               <X className="w-3 h-3" />
             </button>
@@ -162,7 +178,7 @@ export function SmartOmnibar({
           value={query}
           onChange={(e) => handleInputChange(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Tìm web, gõ !gh !ai !mdn hoặc nhấn ⌘K..."
+          placeholder={dict.omnibar.placeholder}
           className="flex-1 min-w-0 bg-transparent border-0 outline-none text-sm"
           style={{ color: 'var(--fl-text-pri)' }}
           aria-label="Smart Omnibar"
@@ -177,32 +193,34 @@ export function SmartOmnibar({
             borderColor: 'var(--fl-border-soft)',
             color: 'var(--fl-text-sec)',
           }}
-          title="Mở Command Palette (⌘K)"
+          title={dict.omnibar.paletteTitle}
         >
           <Command className="w-3 h-3" />
           <span>K</span>
         </button>
       </form>
 
-      <div className="relative z-10 flex flex-wrap items-center justify-center gap-2 text-xs">
-        {QUICK_BANGS.map((code) => (
-          <button
-            key={code}
-            type="button"
-            onClick={() => {
-              onChangeBang(code);
-              inputRef.current?.focus();
-            }}
-            className="fl-glass-subtle px-2.5 py-1 rounded-full cursor-pointer transition-colors hover:opacity-90 flex items-center gap-1"
-            style={{ color: 'var(--fl-text-sec)' }}
-          >
-            <span className="mono" style={{ color: 'var(--fl-accent)' }}>
-              {code}
-            </span>
-            <span>{SEARCH_BANGS[code].name}</span>
-          </button>
-        ))}
-      </div>
+      {showQuickBangs && quickBangs.length > 0 ? (
+        <div className="relative z-10 flex flex-wrap items-center justify-center gap-2 text-xs">
+          {quickBangs.map((item) => (
+            <button
+              key={item.code}
+              type="button"
+              onClick={() => {
+                onChangeBang(item.code.toLowerCase());
+                inputRef.current?.focus();
+              }}
+              className="fl-glass-subtle px-2.5 py-1 rounded-full cursor-pointer transition-colors hover:opacity-90 flex items-center gap-1"
+              style={{ color: 'var(--fl-text-sec)' }}
+            >
+              <span className="mono" style={{ color: 'var(--fl-accent)' }}>
+                {item.code}
+              </span>
+              <span>{item.name}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

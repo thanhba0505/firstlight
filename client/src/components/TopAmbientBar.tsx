@@ -2,8 +2,9 @@
 
 import type { MouseEvent } from 'react';
 import { CloudSun, Pause, Play, SlidersHorizontal, Sparkles, UserRound } from 'lucide-react';
-import { FX_LABELS, MOOD_META } from '@/lib/defaults';
-import type { FxPresetId, MoodId, SessionUser, WeatherData } from '@/lib/types';
+import type { FirstlightDict } from '@/lib/i18n';
+import { getWeatherConditionLabel } from '@/lib/i18n';
+import type { FxPresetId, LocaleCode, MoodId, SessionUser, WeatherData } from '@/lib/types';
 
 interface TopAmbientBarProps {
   mood: MoodId;
@@ -11,11 +12,15 @@ interface TopAmbientBarProps {
   motionPaused: boolean;
   showWeather: boolean;
   weather: WeatherData | null;
+  weatherCityName: string | null;
+  locale: LocaleCode;
+  dict: FirstlightDict;
   user: SessionUser | null;
   syncStatus: 'local' | 'syncing' | 'synced';
   onCycleMood: (event: MouseEvent<HTMLButtonElement>) => void;
   onToggleMotion: () => void;
   onCycleFxPreset: () => void;
+  onToggleLocale: () => void;
   onOpenGallery: () => void;
   onOpenCustomize: () => void;
   onOpenAccount: () => void;
@@ -27,15 +32,23 @@ export function TopAmbientBar({
   motionPaused,
   showWeather,
   weather,
+  weatherCityName,
+  locale,
+  dict,
   user,
   syncStatus,
   onCycleMood,
   onToggleMotion,
   onCycleFxPreset,
+  onToggleLocale,
   onOpenGallery,
   onOpenCustomize,
   onOpenAccount,
 }: TopAmbientBarProps) {
+  const weatherLabel = weather
+    ? getWeatherConditionLabel(weather.weatherCode, locale)
+    : dict.topBar.weatherDefault;
+
   return (
     <header className="relative z-20 w-full flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-4">
@@ -43,7 +56,7 @@ export function TopAmbientBar({
           type="button"
           onClick={onCycleMood}
           className="flex items-center gap-2 text-left cursor-pointer"
-          title="Chuyển nhịp sáng tiếp theo (T)"
+          title={dict.topBar.cycleMoodTitle}
         >
           <svg
             width="20"
@@ -68,18 +81,24 @@ export function TopAmbientBar({
         </button>
 
         {showWeather ? (
-          <div
-            className="hidden sm:flex items-center gap-2 pl-4 border-l text-xs"
+          <button
+            type="button"
+            onClick={onOpenCustomize}
+            className="hidden sm:flex items-center gap-2 pl-4 border-l text-xs cursor-pointer hover:opacity-90 transition"
             style={{ borderColor: 'var(--fl-border)' }}
+            title={dict.customize.weatherCity}
           >
-            <CloudSun className="w-4 h-4" style={{ color: 'var(--fl-accent)' }} />
+            <CloudSun className="w-4 h-4 shrink-0" style={{ color: 'var(--fl-accent)' }} />
             <span className="mono font-medium" style={{ color: 'var(--fl-text-pri)' }}>
               {weather ? `${weather.temperatureC}°C` : '24°C'}
             </span>
-            <span style={{ color: 'var(--fl-text-sec)' }}>
-              {weather ? weather.conditionLabel : 'Sương sớm'}
-            </span>
-          </div>
+            <span style={{ color: 'var(--fl-text-sec)' }}>{weatherLabel}</span>
+            {weatherCityName ? (
+              <span className="hidden lg:inline" style={{ color: 'var(--fl-text-muted)' }}>
+                · {weatherCityName}
+              </span>
+            ) : null}
+          </button>
         ) : null}
       </div>
 
@@ -88,8 +107,8 @@ export function TopAmbientBar({
           type="button"
           onClick={onToggleMotion}
           className="fl-glass-subtle w-8 h-8 rounded-full flex items-center justify-center cursor-pointer hover:opacity-90 transition"
-          title="Tạm dừng / Bật hiệu ứng nền & chuột (M)"
-          aria-label={motionPaused ? 'Bật hiệu ứng nền' : 'Tạm dừng hiệu ứng nền'}
+          title={motionPaused ? dict.topBar.resumeMotion : dict.topBar.pauseMotion}
+          aria-label={motionPaused ? dict.topBar.resumeMotion : dict.topBar.pauseMotion}
         >
           {motionPaused ? (
             <Play className="w-3.5 h-3.5" style={{ color: 'var(--fl-accent)' }} />
@@ -102,10 +121,10 @@ export function TopAmbientBar({
           type="button"
           onClick={onCycleFxPreset}
           className="fl-glass-subtle rounded-full px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition"
-          title="Đổi hiệu ứng chuột (E)"
+          title={dict.topBar.cycleFxTitle}
         >
           <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--fl-accent)' }} />
-          <span style={{ color: 'var(--fl-text-pri)' }}>{FX_LABELS[fxPreset].label}</span>
+          <span style={{ color: 'var(--fl-text-pri)' }}>{dict.fx[fxPreset].label}</span>
           <span className="mono hidden xl:inline" style={{ color: 'var(--fl-text-muted)' }}>
             E
           </span>
@@ -115,7 +134,7 @@ export function TopAmbientBar({
           type="button"
           onClick={onOpenGallery}
           className="fl-glass-subtle rounded-full px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition"
-          title="So sánh 4 Circadian Themes"
+          title={dict.topBar.themesTitle}
         >
           <span className="flex -space-x-1">
             <span className="w-2.5 h-2.5 rounded-full bg-amber-400 border border-slate-900" />
@@ -124,7 +143,7 @@ export function TopAmbientBar({
             <span className="w-2.5 h-2.5 rounded-full bg-sky-300 border border-slate-900" />
           </span>
           <span className="hidden md:inline" style={{ color: 'var(--fl-text-pri)' }}>
-            4 Themes
+            {dict.topBar.themes}
           </span>
         </button>
 
@@ -132,10 +151,10 @@ export function TopAmbientBar({
           type="button"
           onClick={onCycleMood}
           className="fl-glass-subtle rounded-full px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition"
-          title="Chuyển nhịp sáng (T)"
+          title={dict.topBar.cycleMoodTitle}
         >
           <span className="w-2 h-2 rounded-full" style={{ background: 'var(--fl-accent)' }} />
-          <span style={{ color: 'var(--fl-text-pri)' }}>{MOOD_META[mood].label}</span>
+          <span style={{ color: 'var(--fl-text-pri)' }}>{dict.moods[mood].label}</span>
           <span className="mono hidden md:inline" style={{ color: 'var(--fl-text-muted)' }}>
             T
           </span>
@@ -143,13 +162,24 @@ export function TopAmbientBar({
 
         <button
           type="button"
+          onClick={onToggleLocale}
+          className="fl-glass-subtle rounded-full px-2.5 py-1.5 mono text-xs font-medium cursor-pointer hover:opacity-90 transition uppercase"
+          style={{ color: 'var(--fl-text-pri)' }}
+          title={dict.palette.actionLanguage}
+          aria-label={dict.palette.actionLanguage}
+        >
+          {locale}
+        </button>
+
+        <button
+          type="button"
           onClick={onOpenCustomize}
           className="fl-glass-subtle rounded-full px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition"
-          title="Tùy biến không gian (⌘,)"
+          title={dict.topBar.customizeTitle}
         >
           <SlidersHorizontal className="w-3.5 h-3.5" style={{ color: 'var(--fl-accent)' }} />
           <span className="hidden sm:inline" style={{ color: 'var(--fl-text-pri)' }}>
-            Tùy biến
+            {dict.topBar.customize}
           </span>
         </button>
 
@@ -159,10 +189,10 @@ export function TopAmbientBar({
           className="fl-glass-subtle w-8 h-8 rounded-full flex items-center justify-center cursor-pointer hover:opacity-90 transition"
           title={
             user
-              ? `Tài khoản: ${user.username} (${syncStatus === 'syncing' ? 'Đang đồng bộ' : 'Đã đồng bộ'})`
-              : 'Đăng nhập / Thông tin tài khoản'
+              ? `${user.username} (${syncStatus === 'syncing' ? dict.common.syncing : dict.common.synced})`
+              : dict.topBar.accountTitleGuest
           }
-          aria-label="Mở bảng tài khoản"
+          aria-label={dict.topBar.accountLabel}
         >
           <UserRound
             className="w-4 h-4"
