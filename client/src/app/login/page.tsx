@@ -82,10 +82,10 @@ export default function LoginPage() {
             className="text-xl font-semibold tracking-tight"
             style={{ color: 'var(--fl-text-pri)' }}
           >
-            Đồng bộ không gian cá nhân
+            Đăng nhập
           </h1>
           <p className="text-xs mt-1 leading-relaxed" style={{ color: 'var(--fl-text-sec)' }}>
-            Đăng nhập bằng tài khoản Prism Hub để lưu theme, hiệu ứng, lối tắt và ghi chú lên Cloud.
+            Lưu và đồng bộ giao diện, lối tắt và ghi chú của bạn.
           </p>
         </div>
 

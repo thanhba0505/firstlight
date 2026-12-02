@@ -186,11 +186,7 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
           className="mt-1 w-full py-2.5 rounded-xl text-xs font-semibold cursor-pointer transition-opacity disabled:opacity-60"
           style={{ background: 'var(--fl-accent)', color: 'var(--fl-on-accent)' }}
         >
-          {submitting
-            ? 'Đang xử lý...'
-            : mode === 'login'
-              ? 'Đăng nhập'
-              : 'Tạo tài khoản Prism Hub'}
+          {submitting ? 'Đang xử lý...' : mode === 'login' ? 'Đăng nhập' : 'Đăng ký'}
         </button>
       </form>
 

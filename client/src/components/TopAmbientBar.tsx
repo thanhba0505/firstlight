@@ -1,7 +1,7 @@
 'use client';
 
 import type { MouseEvent } from 'react';
-import { CloudSun, Pause, Play, SlidersHorizontal, Sparkles, User } from 'lucide-react';
+import { CloudSun, Pause, Play, SlidersHorizontal, Sparkles, UserRound } from 'lucide-react';
 import { FX_LABELS, MOOD_META } from '@/lib/defaults';
 import type { FxPresetId, MoodId, SessionUser, WeatherData } from '@/lib/types';
 
@@ -36,8 +36,6 @@ export function TopAmbientBar({
   onOpenCustomize,
   onOpenAccount,
 }: TopAmbientBarProps) {
-  const userInitial = user?.username ? user.username.slice(0, 1).toUpperCase() : null;
-
   return (
     <header className="relative z-20 w-full flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-4">
@@ -158,7 +156,7 @@ export function TopAmbientBar({
         <button
           type="button"
           onClick={onOpenAccount}
-          className="fl-glass-subtle relative w-8 h-8 rounded-full flex items-center justify-center cursor-pointer hover:opacity-90 transition"
+          className="fl-glass-subtle w-8 h-8 rounded-full flex items-center justify-center cursor-pointer hover:opacity-90 transition"
           title={
             user
               ? `Tài khoản: ${user.username} (${syncStatus === 'syncing' ? 'Đang đồng bộ' : 'Đã đồng bộ'})`
@@ -166,28 +164,10 @@ export function TopAmbientBar({
           }
           aria-label="Mở bảng tài khoản"
         >
-          {user?.avatarUrl ? (
-            <img
-              src={user.avatarUrl}
-              alt={user.username}
-              className="w-full h-full rounded-full object-cover"
-            />
-          ) : userInitial ? (
-            <span className="text-xs font-semibold" style={{ color: 'var(--fl-accent)' }}>
-              {userInitial}
-            </span>
-          ) : (
-            <User className="w-4 h-4" style={{ color: 'var(--fl-text-pri)' }} />
-          )}
-          {user ? (
-            <span
-              className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2"
-              style={{
-                background: syncStatus === 'syncing' ? 'var(--fl-sky)' : 'var(--fl-success)',
-                borderColor: 'var(--fl-solid)',
-              }}
-            />
-          ) : null}
+          <UserRound
+            className="w-4 h-4"
+            style={{ color: user ? 'var(--fl-accent)' : 'var(--fl-text-pri)' }}
+          />
         </button>
       </div>
     </header>
