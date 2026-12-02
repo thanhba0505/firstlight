@@ -20,6 +20,13 @@
   --spot-opacity: 0;
 }
 
+/* Prevent accidental text selection while holding & dragging background vortex FX */
+html.fl-vortex-hold,
+html.fl-vortex-hold * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
 /* ============================================================
    4 COMPLETE CIRCADIAN ATMOSPHERE THEMES
    ============================================================ */
