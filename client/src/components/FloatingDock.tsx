@@ -1,7 +1,7 @@
 'use client';
 
 import type { FormEvent, MouseEvent as ReactMouseEvent } from 'react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ExternalLink, Plus, Star, Trash2, X } from 'lucide-react';
 import type { BookmarkItem, MoodId } from '@/lib/types';
 
@@ -30,6 +30,31 @@ export function FloatingDock({
   const [label, setLabel] = useState('');
   const [url, setUrl] = useState('');
   const [accentHex, setAccentHex] = useState('#fbbf24');
+  const dockRootRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!contextItem && !addOpen) return;
+
+    const handlePointerDown = (e: PointerEvent) => {
+      if (dockRootRef.current && !dockRootRef.current.contains(e.target as Node)) {
+        setContextItem(null);
+        setAddOpen(false);
+      }
+    };
+    const handleKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setContextItem(null);
+        setAddOpen(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [contextItem, addOpen]);
 
   const isLight = mood === 'daylight';
 
@@ -72,11 +97,12 @@ export function FloatingDock({
   };
 
   return (
-    <div className="relative flex flex-col items-center">
+    <div ref={dockRootRef} className="relative z-30 flex flex-col items-center">
       {contextItem ? (
         <div
-          className="fl-glass-elevated absolute -top-36 z-40 w-56 rounded-2xl p-2 flex flex-col gap-1"
+          className="fl-glass-elevated absolute bottom-full mb-3 left-1/2 -translate-x-1/2 z-50 w-56 rounded-2xl p-2 flex flex-col gap-1"
           role="menu"
+          aria-label="Tùy chỉnh lối tắt"
         >
           <div
             className="flex items-center justify-between px-2.5 py-1 text-xs"
@@ -132,7 +158,7 @@ export function FloatingDock({
       {addOpen ? (
         <form
           onSubmit={handleAddSubmit}
-          className="fl-glass-elevated absolute -top-56 z-40 w-72 rounded-2xl p-4 flex flex-col gap-3"
+          className="fl-glass-elevated absolute bottom-full mb-3 left-1/2 -translate-x-1/2 z-50 w-72 rounded-2xl p-4 flex flex-col gap-3"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold" style={{ color: 'var(--fl-text-pri)' }}>
@@ -196,7 +222,7 @@ export function FloatingDock({
 
       <div
         onPointerLeave={() => setHoveredIdx(null)}
-        className="fl-glass rounded-[26px] px-4 py-3 flex items-end gap-3 max-w-full overflow-x-auto"
+        className="fl-glass rounded-[26px] px-4 py-3 flex flex-wrap items-end justify-center gap-3 max-w-full overflow-visible"
       >
         {bookmarks.map((item, idx) => {
           const lightOverride = ['#f8fafc', '#cbd5e1', '#e2e8f0'].includes(
@@ -212,7 +238,11 @@ export function FloatingDock({
               style={{ transform: getScaleStyle(idx) }}
               className="dock-tile flex flex-col items-center gap-1.5 shrink-0"
             >
-              <span className="dock-tip fl-glass-elevated absolute -top-9 left-1/2 whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-medium">
+              <span
+                role="tooltip"
+                className="dock-tip fl-glass-elevated absolute bottom-full mb-2.5 left-1/2 z-50 whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-medium"
+                style={{ color: 'var(--fl-text-pri)' }}
+              >
                 {item.label}
               </span>
               <a
@@ -245,6 +275,13 @@ export function FloatingDock({
           style={{ transform: getScaleStyle(bookmarks.length) }}
           className="dock-tile flex flex-col items-center gap-1.5 shrink-0"
         >
+          <span
+            role="tooltip"
+            className="dock-tip fl-glass-elevated absolute bottom-full mb-2.5 left-1/2 z-50 whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-medium"
+            style={{ color: 'var(--fl-text-pri)' }}
+          >
+            Thêm lối tắt
+          </span>
           <button
             type="button"
             onClick={() => {

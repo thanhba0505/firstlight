@@ -1,12 +1,10 @@
 export type MoodId = 'dawn' | 'daylight' | 'dusk' | 'midnight';
 export type FxPresetId = 'rays' | 'firefly' | 'constellation' | 'aurora';
 export type SearchEngineName = 'Google' | 'Perplexity' | 'GitHub' | 'DuckDuckGo';
-export type SoundscapeId = 'rain' | 'wind' | 'brown' | null;
 
 export interface WidgetVisibility {
   solar: boolean;
   tilt: boolean;
-  capsule: boolean;
   focus: boolean;
   notes: boolean;
   eco: boolean;
@@ -48,14 +46,17 @@ export interface StartpageSnapshot {
   motionAmplitude: number;
   blurPx: number;
   surfaceOpacity: number;
-  audioVolume: number;
   searchEngine: SearchEngineName;
-  zenIntention: string;
   activeWorkspaceSlug: string;
   scratchpad: string;
   widgetVisibility: WidgetVisibility;
   workspaces: WorkspaceItem[];
   updatedAt: string;
+}
+
+export interface CacheMeta {
+  userId: string | null;
+  lastSyncedAt: string | null;
 }
 
 export interface SessionUser {

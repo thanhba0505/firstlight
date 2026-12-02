@@ -522,10 +522,6 @@ body.motion-paused .fl-fx-canvas {
   transition: font-size 420ms var(--fl-spring);
 }
 
-.zen-active .clock-hero {
-  font-size: clamp(4.6rem, 7.8vw, 6.75rem);
-}
-
 .dock-tile {
   position: relative;
   transition: transform 280ms var(--fl-spring);
@@ -541,30 +537,10 @@ body.motion-paused .fl-fx-canvas {
     transform 200ms var(--fl-spring);
 }
 
-.dock-tile:hover .dock-tip {
+.dock-tile:hover .dock-tip,
+.dock-tile:focus-within .dock-tip {
   opacity: 1;
   transform: translate(-50%, 0) scale(1);
-}
-
-.eq-b {
-  width: 2.5px;
-  border-radius: 99px;
-  background: var(--fl-accent);
-  height: 5px;
-  transition: height 160ms ease;
-}
-
-.audio-on .eq-b {
-  animation: eqBounce var(--d, 0.65s) ease-in-out infinite alternate;
-}
-
-@keyframes eqBounce {
-  from {
-    height: 4px;
-  }
-  to {
-    height: 15px;
-  }
 }
 
 .omnibar-wrap:focus-within {

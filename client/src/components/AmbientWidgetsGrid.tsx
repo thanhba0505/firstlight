@@ -16,7 +16,7 @@ interface AmbientWidgetsGridProps {
   onAddTask: (text: string) => void;
   onDeleteTask: (taskId: string) => void;
   onChangeScratchpad: (value: string) => void;
-  onSignIn: () => void;
+  onOpenAccount: () => void;
 }
 
 const ECO_LINKS = [
@@ -34,7 +34,7 @@ const ECO_LINKS = [
   },
   {
     name: 'Central Gateway',
-    desc: 'OAuth2 SSO & IAM Hub',
+    desc: 'IAM & Control Plane',
     accent: '#fbbf24',
     url: process.env.NEXT_PUBLIC_GATEWAY_URL ?? 'http://localhost:5100',
   },
@@ -51,7 +51,7 @@ export function AmbientWidgetsGrid({
   onAddTask,
   onDeleteTask,
   onChangeScratchpad,
-  onSignIn,
+  onOpenAccount,
 }: AmbientWidgetsGridProps) {
   const [newTaskText, setNewTaskText] = useState('');
 
@@ -95,7 +95,7 @@ export function AmbientWidgetsGrid({
   if (visibleCount === 0) return null;
 
   return (
-    <div className="w-full max-w-[1060px] grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div className="relative z-10 w-full max-w-[1060px] grid grid-cols-1 md:grid-cols-3 gap-4">
       {visibility.focus ? (
         <article
           onPointerMove={handleCardPointerMove}
@@ -226,12 +226,14 @@ export function AmbientWidgetsGrid({
             >
               Prism Hub
             </h2>
-            <span
-              className="text-xs"
+            <button
+              type="button"
+              onClick={onOpenAccount}
+              className="text-xs cursor-pointer hover:underline"
               style={{ color: user ? 'var(--fl-success)' : 'var(--fl-text-muted)' }}
             >
-              {user ? 'Cloud Sync' : 'Guest Mode'}
-            </span>
+              {user ? 'Cloud Sync' : 'Local Cache'}
+            </button>
           </div>
 
           <div className="flex flex-col gap-2">
@@ -271,21 +273,6 @@ export function AmbientWidgetsGrid({
               </a>
             ))}
           </div>
-
-          {!user ? (
-            <button
-              type="button"
-              onClick={onSignIn}
-              className="mt-auto text-xs font-medium py-1.5 rounded-xl border cursor-pointer transition-opacity hover:opacity-90"
-              style={{
-                background: 'var(--fl-accent-soft)',
-                borderColor: 'var(--fl-accent-ring)',
-                color: 'var(--fl-accent)',
-              }}
-            >
-              Kết nối Central Gateway SSO
-            </button>
-          ) : null}
         </article>
       ) : null}
     </div>

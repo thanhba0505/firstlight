@@ -17,7 +17,7 @@ import {
 export class WidgetVisibilityDto {
   @ApiProperty() @IsBoolean() solar!: boolean;
   @ApiProperty() @IsBoolean() tilt!: boolean;
-  @ApiProperty() @IsBoolean() capsule!: boolean;
+  @ApiProperty({ required: false }) @IsOptional() @IsBoolean() capsule?: boolean;
   @ApiProperty() @IsBoolean() focus!: boolean;
   @ApiProperty() @IsBoolean() notes!: boolean;
   @ApiProperty() @IsBoolean() eco!: boolean;
@@ -149,20 +149,22 @@ export class SyncStartpageDto {
   @Max(95)
   surfaceOpacity!: number;
 
-  @ApiProperty({ minimum: 0, maximum: 100 })
+  @ApiProperty({ required: false, minimum: 0, maximum: 100 })
+  @IsOptional()
   @IsInt()
   @Min(0)
   @Max(100)
-  audioVolume!: number;
+  audioVolume?: number;
 
   @ApiProperty({ enum: ['Google', 'Perplexity', 'GitHub', 'DuckDuckGo'] })
   @IsIn(['Google', 'Perplexity', 'GitHub', 'DuckDuckGo'])
   searchEngine!: 'Google' | 'Perplexity' | 'GitHub' | 'DuckDuckGo';
 
-  @ApiProperty()
+  @ApiProperty({ required: false })
+  @IsOptional()
   @IsString()
   @MaxLength(240)
-  zenIntention!: string;
+  zenIntention?: string;
 
   @ApiProperty()
   @IsString()

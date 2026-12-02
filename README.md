@@ -28,12 +28,10 @@
   - Smooth circular theme transitions via the **View Transitions API**, optional auto-circadian switching by time of day, and a live 4-Theme Side-by-Side Comparison Gallery.
 - **HorizonLightField v2 & 5-State Canvas Mouse FX**:
   - Multi-layer inverse-parallax dawn orbs, cursor-revealed concentric horizon arcs, floating Zen artifacts, and a 60fps `<canvas>` particle engine (`Dawn Rays`, `Firefly`, `Constellation`, `Aurora`) responding to **Move**, **Fast Flick Meteor Burst**, **Idle Orbital Convergence**, **Hold Gravity Vortex**, and **Release Supernova Scatter** — with automatic idle-sleep, input softening, Pause (`M`), and `prefers-reduced-motion` compliance.
-- **Local-First `< 100ms` Paint & Cloud Sync**:
-  - Instant rendering from `localStorage` (`firstlight:state:v1` with in-memory fallback) plus debounced atomic snapshot synchronization (`GET /api/v1/startpage`, `PUT /api/v1/startpage/sync`) and JSON backup/restore (`Export JSON` / `Import JSON`).
+- **Cache-First `< 50ms` Paint & BFF Cloud Sync**:
+  - Instant rendering from `localStorage` (`firstlight:state:v1` with in-memory fallback) — updates local cache immediately on every edit and automatically debounces cloud persistence (`GET /api/v1/startpage`, `PUT /api/v1/startpage/sync`) when signed in via **Central Gateway BFF Auth** (`AccountDrawer` or `/login`), plus JSON backup/restore (`Export JSON` / `Import JSON`).
 - **Focused Daily Workspace & Smart Omnibar**:
-  - Multi-workspace switcher (`Dev`, `Work`, `Personal`, `Reading` via keys `1–4`), Smart Omnibar with live Search Bangs (`!gh`, `!ai`, `!mdn`, `!yt`, `!g`, `!ddg`), Solar Trajectory Arc + Live Clock, 3D-tilt glass widget cards (`Daily Focus`, `Quick Scratchpad`, `Prism Hub`), and Floating Magnetic Speed Dial Dock with right-click context popover & inline bookmark creation.
-- **Pomodoro 25:00 & Web Audio Focus Soundscapes**:
-  - Built-in 25-minute Pomodoro timer paired with zero-asset synthesized **Web Audio API** soundscapes (`Mưa nhẹ`, `Gió sáng`, `Brown Noise`), Command Palette (`⌘K`), Customize Drawer (`⌘,`), and distraction-free **Zen Mode** (`Z`).
+  - Smart Omnibar with Search Engine switcher & live Search Bangs (`!gh`, `!ai`, `!mdn`, `!yt`, `!g`, `!ddg`), Solar Trajectory Arc + Live Clock, 3D-tilt glass widget cards (`Daily Focus`, `Quick Scratchpad`, `Prism Hub`), clean centered Floating Magnetic Speed Dial Dock with right-click context popover & inline bookmark creation, Command Palette (`⌘K`), Customize Drawer (`⌘,`), and Account Drawer.
 - **Cached Ambient Weather Proxy**:
   - Public `GET /api/v1/weather` endpoint proxying Open-Meteo with a 15-minute coordinate-bucketed TTL cache and graceful ambient fallback.
 

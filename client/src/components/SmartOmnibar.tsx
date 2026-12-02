@@ -1,7 +1,7 @@
 'use client';
 
 import type { FormEvent, KeyboardEvent, RefObject } from 'react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Command, Search, X } from 'lucide-react';
 import { SEARCH_BANGS, SEARCH_ENGINES } from '@/lib/defaults';
 import type { SearchEngineName } from '@/lib/types';
@@ -30,6 +30,27 @@ export function SmartOmnibar({
 }: SmartOmnibarProps) {
   const [query, setQuery] = useState('');
   const [engineOpen, setEngineOpen] = useState(false);
+  const engineMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!engineOpen) return;
+
+    const handlePointerDown = (e: PointerEvent) => {
+      if (engineMenuRef.current && !engineMenuRef.current.contains(e.target as Node)) {
+        setEngineOpen(false);
+      }
+    };
+    const handleKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') setEngineOpen(false);
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [engineOpen]);
 
   const handleInputChange = (value: string) => {
     const bangMatch = value.match(/^(!\w+)\s$/);
@@ -63,15 +84,17 @@ export function SmartOmnibar({
   };
 
   return (
-    <div className="w-full max-w-[660px] flex flex-col gap-2.5">
+    <div className="relative z-30 w-full max-w-[660px] flex flex-col gap-2.5">
       <form
         onSubmit={handleSubmit}
-        className="omnibar-wrap fl-glass relative rounded-[20px] px-3.5 py-2.5 flex items-center gap-2.5 transition-all"
+        className="omnibar-wrap fl-glass relative z-30 rounded-[20px] px-3.5 py-2.5 flex items-center gap-2.5 transition-all"
       >
-        <div className="relative shrink-0">
+        <div ref={engineMenuRef} className="relative shrink-0">
           <button
             type="button"
             onClick={() => setEngineOpen((prev) => !prev)}
+            aria-expanded={engineOpen}
+            aria-haspopup="menu"
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer border transition-colors"
             style={{
               background: 'var(--fl-pill-hover)',
@@ -81,24 +104,28 @@ export function SmartOmnibar({
           >
             <Search className="w-3.5 h-3.5" style={{ color: 'var(--fl-accent)' }} />
             <span>{searchEngine}</span>
-            <ChevronDown className="w-3 h-3 opacity-70" />
+            <ChevronDown
+              className={`w-3 h-3 opacity-70 transition-transform ${engineOpen ? 'rotate-180' : ''}`}
+            />
           </button>
 
           {engineOpen ? (
             <div
-              className="fl-glass-elevated absolute left-0 top-11 z-40 w-44 rounded-2xl p-1.5 flex flex-col gap-0.5"
+              className="fl-glass-elevated absolute left-0 top-full mt-2 z-50 w-44 rounded-2xl p-1.5 flex flex-col gap-0.5"
               role="menu"
+              aria-label="Chọn công cụ tìm kiếm"
             >
               {ENGINE_LIST.map((engine) => (
                 <button
                   key={engine}
                   type="button"
+                  role="menuitem"
                   onClick={() => {
                     onChangeEngine(engine);
                     setEngineOpen(false);
                     onNotify(`Đã đổi công cụ tìm kiếm sang ${engine}`);
                   }}
-                  className="text-left px-3 py-2 rounded-xl text-xs cursor-pointer transition-colors"
+                  className="text-left px-3 py-2 rounded-xl text-xs cursor-pointer transition-colors hover:bg-white/10"
                   style={{
                     background: engine === searchEngine ? 'var(--fl-accent-soft)' : 'transparent',
                     color: engine === searchEngine ? 'var(--fl-accent)' : 'var(--fl-text-pri)',
@@ -157,7 +184,7 @@ export function SmartOmnibar({
         </button>
       </form>
 
-      <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+      <div className="relative z-10 flex flex-wrap items-center justify-center gap-2 text-xs">
         {QUICK_BANGS.map((code) => (
           <button
             key={code}

@@ -1,7 +1,8 @@
 import { createDefaultSnapshot, DEFAULT_WIDGET_VISIBILITY } from './defaults';
-import type { StartpageSnapshot } from './types';
+import type { CacheMeta, StartpageSnapshot } from './types';
 
 const STORAGE_KEY = 'firstlight:state:v1';
+const CACHE_META_KEY = 'firstlight:cache-meta:v1';
 const memoryFallback = new Map<string, string>();
 
 export function safeStorageGet(key: string): string | null {
@@ -25,30 +26,13 @@ export function safeStorageSet(key: string, value: string): void {
   }
 }
 
-export function safeSessionGet(key: string): string | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    return window.sessionStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-export function safeSessionSet(key: string, value: string): void {
+export function safeStorageRemove(key: string): void {
+  memoryFallback.delete(key);
   if (typeof window === 'undefined') return;
   try {
-    window.sessionStorage.setItem(key, value);
+    window.localStorage.removeItem(key);
   } catch {
-    // Ignore storage errors
-  }
-}
-
-export function safeSessionRemove(key: string): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.sessionStorage.removeItem(key);
-  } catch {
-    // Ignore storage errors
+    // Ignore storage removal errors
   }
 }
 
@@ -82,6 +66,37 @@ export function loadLocalSnapshot(): StartpageSnapshot {
 export function saveLocalSnapshot(snapshot: StartpageSnapshot): void {
   try {
     safeStorageSet(STORAGE_KEY, JSON.stringify(snapshot));
+  } catch {
+    // Ignore serialization errors
+  }
+}
+
+export function clearLocalSnapshot(): void {
+  safeStorageRemove(STORAGE_KEY);
+  safeStorageRemove(CACHE_META_KEY);
+}
+
+export function loadCacheMeta(): CacheMeta {
+  const raw = safeStorageGet(CACHE_META_KEY);
+  if (!raw) return { userId: null, lastSyncedAt: null };
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null) {
+      return { userId: null, lastSyncedAt: null };
+    }
+    const meta = parsed as Partial<CacheMeta>;
+    return {
+      userId: typeof meta.userId === 'string' ? meta.userId : null,
+      lastSyncedAt: typeof meta.lastSyncedAt === 'string' ? meta.lastSyncedAt : null,
+    };
+  } catch {
+    return { userId: null, lastSyncedAt: null };
+  }
+}
+
+export function saveCacheMeta(meta: CacheMeta): void {
+  try {
+    safeStorageSet(CACHE_META_KEY, JSON.stringify(meta));
   } catch {
     // Ignore serialization errors
   }
