@@ -1,85 +1,78 @@
-import { safeSessionGet, safeSessionRemove, safeSessionSet } from './storage';
 import type { SessionUser, StartpageSnapshot, WeatherData } from './types';
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:7101/api/v1').replace(
   /\/+$/,
   '',
 );
-const GATEWAY_URL = (process.env.NEXT_PUBLIC_GATEWAY_URL ?? 'http://localhost:5100').replace(
-  /\/+$/,
-  '',
-);
-const GATEWAY_CLIENT_ID = process.env.NEXT_PUBLIC_GATEWAY_CLIENT_ID ?? 'firstlight';
 
-const PKCE_VERIFIER_KEY = 'firstlight_pkce_verifier';
-const PKCE_STATE_KEY = 'firstlight_pkce_state';
-
-function base64UrlEncode(bytes: Uint8Array): string {
-  let binary = '';
-  for (const b of bytes) {
-    binary += String.fromCharCode(b);
-  }
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+interface ApiErrorPayload {
+  message?: string | string[];
 }
 
-async function createPkcePair(): Promise<{ verifier: string; challenge: string; state: string }> {
-  const randomBytes = new Uint8Array(32);
-  const stateBytes = new Uint8Array(16);
-  crypto.getRandomValues(randomBytes);
-  crypto.getRandomValues(stateBytes);
-
-  const verifier = base64UrlEncode(randomBytes);
-  const state = base64UrlEncode(stateBytes);
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
-  const challenge = base64UrlEncode(new Uint8Array(digest));
-
-  return { verifier, challenge, state };
+function extractApiError(payload: unknown, fallback: string): string {
+  if (typeof payload !== 'object' || payload === null) return fallback;
+  const msg = (payload as ApiErrorPayload).message;
+  if (typeof msg === 'string' && msg.trim().length > 0) return msg;
+  if (Array.isArray(msg) && typeof msg[0] === 'string') return msg[0];
+  return fallback;
 }
 
-export async function startGatewaySsoLogin(): Promise<void> {
-  const { verifier, challenge, state } = await createPkcePair();
-  safeSessionSet(PKCE_VERIFIER_KEY, verifier);
-  safeSessionSet(PKCE_STATE_KEY, state);
-
-  const redirectUri = `${window.location.origin}/auth/callback`;
-  const params = new URLSearchParams({
-    client_id: GATEWAY_CLIENT_ID,
-    redirect_uri: redirectUri,
-    response_type: 'code',
-    code_challenge: challenge,
-    code_challenge_method: 'S256',
-    state,
-  });
-
-  window.location.href = `${GATEWAY_URL}/auth/oauth/authorize?${params.toString()}`;
-}
-
-export async function completeGatewaySsoCallback(
-  code: string,
-  returnedState: string,
-): Promise<{ authenticated: true; user: SessionUser }> {
-  const expectedState = safeSessionGet(PKCE_STATE_KEY);
-  const codeVerifier = safeSessionGet(PKCE_VERIFIER_KEY);
-  safeSessionRemove(PKCE_STATE_KEY);
-  safeSessionRemove(PKCE_VERIFIER_KEY);
-
-  if (!expectedState || expectedState !== returnedState || !codeVerifier) {
-    throw new Error('Phiên xác thực PKCE không hợp lệ hoặc đã hết hạn.');
-  }
-
-  const redirectUri = `${window.location.origin}/auth/callback`;
-  const response = await fetch(`${API_BASE}/auth/sso/callback`, {
+export async function loginWithCredentials(input: {
+  username: string;
+  password: string;
+  rememberMe?: boolean;
+}): Promise<{ authenticated: true; user: SessionUser }> {
+  const response = await fetch(`${API_BASE}/auth/login`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ code, codeVerifier, redirectUri }),
+    body: JSON.stringify(input),
   });
 
+  const body: unknown = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error('Central Gateway từ chối mã đăng nhập. Vui lòng thử lại.');
+    throw new Error(extractApiError(body, 'Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.'));
   }
 
-  return (await response.json()) as { authenticated: true; user: SessionUser };
+  return body as { authenticated: true; user: SessionUser };
+}
+
+export async function registerAccount(input: {
+  username: string;
+  email?: string;
+  password: string;
+}): Promise<{ authenticated: true; user: SessionUser }> {
+  const response = await fetch(`${API_BASE}/auth/register`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+
+  const body: unknown = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(extractApiError(body, 'Đăng ký thất bại. Vui lòng thử lại.'));
+  }
+
+  return body as { authenticated: true; user: SessionUser };
+}
+
+export async function loginWithGoogle(
+  credential: string,
+): Promise<{ authenticated: true; user: SessionUser }> {
+  const response = await fetch(`${API_BASE}/auth/google`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ credential }),
+  });
+
+  const body: unknown = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(extractApiError(body, 'Đăng nhập bằng Google thất bại. Vui lòng thử lại.'));
+  }
+
+  return body as { authenticated: true; user: SessionUser };
 }
 
 export async function fetchSession(): Promise<{
@@ -130,9 +123,7 @@ export async function syncCloudStartpage(
       motionAmplitude: snapshot.motionAmplitude,
       blurPx: snapshot.blurPx,
       surfaceOpacity: snapshot.surfaceOpacity,
-      audioVolume: snapshot.audioVolume,
       searchEngine: snapshot.searchEngine,
-      zenIntention: snapshot.zenIntention,
       activeWorkspaceSlug: snapshot.activeWorkspaceSlug,
       scratchpad: snapshot.scratchpad,
       widgetVisibility: snapshot.widgetVisibility,

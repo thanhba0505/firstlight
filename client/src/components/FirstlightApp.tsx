@@ -7,7 +7,6 @@ import {
   fetchSession,
   fetchWeather,
   logoutSession,
-  startGatewaySsoLogin,
   syncCloudStartpage,
 } from '@/lib/api';
 import {
@@ -18,7 +17,13 @@ import {
   MOOD_ORDER,
   resolveCircadianMood,
 } from '@/lib/defaults';
-import { loadLocalSnapshot, saveLocalSnapshot } from '@/lib/storage';
+import {
+  clearLocalSnapshot,
+  loadCacheMeta,
+  loadLocalSnapshot,
+  saveCacheMeta,
+  saveLocalSnapshot,
+} from '@/lib/storage';
 import type {
   BookmarkItem,
   FxPresetId,
@@ -29,11 +34,11 @@ import type {
   WeatherData,
   WidgetVisibility,
 } from '@/lib/types';
+import { AccountDrawer } from './AccountDrawer';
 import { AmbientWidgetsGrid } from './AmbientWidgetsGrid';
 import { CommandPalette } from './CommandPalette';
 import { CustomizeDrawer } from './CustomizeDrawer';
 import { FloatingDock } from './FloatingDock';
-import { FocusAudioCapsule } from './FocusAudioCapsule';
 import { HorizonLightField } from './HorizonLightField';
 import { SmartOmnibar } from './SmartOmnibar';
 import { SolarClockHero } from './SolarClockHero';
@@ -43,20 +48,21 @@ import { TopAmbientBar } from './TopAmbientBar';
 export function FirstlightApp() {
   const [snapshot, setSnapshot] = useState<StartpageSnapshot>(() => createDefaultSnapshot());
   const [hydrated, setHydrated] = useState(false);
-  const [zenMode, setZenMode] = useState(false);
   const [activeBang, setActiveBang] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [user, setUser] = useState<SessionUser | null>(null);
   const [syncStatus, setSyncStatus] = useState<'local' | 'syncing' | 'synced'>('local');
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const omnibarRef = useRef<HTMLInputElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const syncTimerRef = useRef<number | null>(null);
-  const isAuthenticatedRef = useRef(false);
+  const userRef = useRef<SessionUser | null>(null);
 
   const showToast = useCallback((message: string) => {
     setToastMsg(message);
@@ -66,11 +72,13 @@ export function FirstlightApp() {
     }, 2400);
   }, []);
 
-  // Instant local-first hydration (< 100ms), then background session + weather + cloud sync
+  // Cache-First instant hydration (< 50ms): load localStorage directly; only pull Cloud on fresh device/login
   useEffect(() => {
     const local = loadLocalSnapshot();
+    const meta = loadCacheMeta();
     const effectiveMood = local.autoCircadian ? resolveCircadianMood() : local.mood;
     setSnapshot({ ...local, mood: effectiveMood });
+    setLastSyncedAt(meta.lastSyncedAt);
     setHydrated(true);
 
     let cancelled = false;
@@ -80,20 +88,33 @@ export function FirstlightApp() {
 
     void fetchSession().then(async (session) => {
       if (cancelled) return;
-      if (session.authenticated && session.user) {
-        setUser(session.user);
-        isAuthenticatedRef.current = true;
-        setSyncStatus('syncing');
-        const cloud = await fetchCloudStartpage();
-        if (cancelled) return;
-        if (cloud && cloud.workspaces.length > 0) {
-          const nextMood = cloud.autoCircadian ? resolveCircadianMood() : cloud.mood;
-          const merged = { ...cloud, mood: nextMood };
-          setSnapshot(merged);
-          saveLocalSnapshot(merged);
-        }
-        setSyncStatus('synced');
+      if (!session.authenticated || !session.user) {
+        return;
       }
+
+      setUser(session.user);
+      userRef.current = session.user;
+
+      // Cache-First optimization: if local cache already belongs to this signed-in user,
+      // skip heavy DB read on every new tab open — user can still sync anytime or changes auto-push!
+      if (meta.userId === session.user.id && meta.lastSyncedAt) {
+        setSyncStatus('synced');
+        return;
+      }
+
+      setSyncStatus('syncing');
+      const cloud = await fetchCloudStartpage();
+      if (cancelled) return;
+      const nowIso = new Date().toISOString();
+      if (cloud && cloud.workspaces.length > 0) {
+        const nextMood = cloud.autoCircadian ? resolveCircadianMood() : cloud.mood;
+        const merged = { ...cloud, mood: nextMood };
+        setSnapshot(merged);
+        saveLocalSnapshot(merged);
+      }
+      saveCacheMeta({ userId: session.user.id, lastSyncedAt: nowIso });
+      setLastSyncedAt(nowIso);
+      setSyncStatus('synced');
     });
 
     return () => {
@@ -117,16 +138,23 @@ export function FirstlightApp() {
         ...updater(prev),
         updatedAt: new Date().toISOString(),
       };
+      // Always update local cache immediately for instant next tab load
       saveLocalSnapshot(next);
 
-      if (isAuthenticatedRef.current) {
+      const activeUser = userRef.current;
+      if (activeUser) {
         setSyncStatus('syncing');
         if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
         syncTimerRef.current = window.setTimeout(() => {
           void syncCloudStartpage(next).then((saved) => {
-            if (saved) setSyncStatus('synced');
+            if (saved) {
+              const nowIso = new Date().toISOString();
+              saveCacheMeta({ userId: activeUser.id, lastSyncedAt: nowIso });
+              setLastSyncedAt(nowIso);
+              setSyncStatus('synced');
+            }
           });
-        }, 650);
+        }, 600);
       }
 
       return next;
@@ -189,13 +217,6 @@ export function FirstlightApp() {
     });
   }, [commitSnapshot, showToast]);
 
-  const handleSelectWorkspace = useCallback(
-    (slug: string) => {
-      commitSnapshot((prev) => ({ ...prev, activeWorkspaceSlug: slug }));
-    },
-    [commitSnapshot],
-  );
-
   // Global keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: globalThis.KeyboardEvent) => {
@@ -218,21 +239,14 @@ export function FirstlightApp() {
       if (e.key === 'Escape') {
         setPaletteOpen(false);
         setDrawerOpen(false);
+        setAccountOpen(false);
         setGalleryOpen(false);
         return;
       }
-      if (editing || paletteOpen || galleryOpen || drawerOpen) return;
-
-      const numericIdx = Number.parseInt(e.key, 10) - 1;
-      if (numericIdx >= 0 && numericIdx < snapshot.workspaces.length) {
-        handleSelectWorkspace(snapshot.workspaces[numericIdx].slug);
-        return;
-      }
+      if (editing || paletteOpen || galleryOpen || drawerOpen || accountOpen) return;
 
       const lower = e.key.toLowerCase();
-      if (lower === 'z') {
-        setZenMode((prev) => !prev);
-      } else if (lower === 'm') {
+      if (lower === 'm') {
         handleToggleMotion();
       } else if (lower === 'e') {
         handleCycleFxPreset();
@@ -247,17 +261,16 @@ export function FirstlightApp() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
+    accountOpen,
     drawerOpen,
     galleryOpen,
     paletteOpen,
-    snapshot.workspaces,
     handleCycleFxPreset,
     handleCycleMood,
-    handleSelectWorkspace,
     handleToggleMotion,
   ]);
 
-  const activeWorkspace =
+  const primarySpace =
     snapshot.workspaces.find((ws) => ws.slug === snapshot.activeWorkspaceSlug) ??
     snapshot.workspaces[0];
 
@@ -265,7 +278,7 @@ export function FirstlightApp() {
     commitSnapshot((prev) => ({
       ...prev,
       workspaces: prev.workspaces.map((ws) =>
-        ws.slug !== activeWorkspace.slug
+        ws.slug !== primarySpace.slug
           ? ws
           : {
               ...ws,
@@ -281,7 +294,7 @@ export function FirstlightApp() {
     commitSnapshot((prev) => ({
       ...prev,
       workspaces: prev.workspaces.map((ws) =>
-        ws.slug !== activeWorkspace.slug
+        ws.slug !== primarySpace.slug
           ? ws
           : {
               ...ws,
@@ -304,7 +317,7 @@ export function FirstlightApp() {
     commitSnapshot((prev) => ({
       ...prev,
       workspaces: prev.workspaces.map((ws) =>
-        ws.slug !== activeWorkspace.slug
+        ws.slug !== primarySpace.slug
           ? ws
           : {
               ...ws,
@@ -318,7 +331,7 @@ export function FirstlightApp() {
     commitSnapshot((prev) => ({
       ...prev,
       workspaces: prev.workspaces.map((ws) =>
-        ws.slug !== activeWorkspace.slug
+        ws.slug !== primarySpace.slug
           ? ws
           : {
               ...ws,
@@ -340,7 +353,7 @@ export function FirstlightApp() {
     commitSnapshot((prev) => ({
       ...prev,
       workspaces: prev.workspaces.map((ws) =>
-        ws.slug !== activeWorkspace.slug
+        ws.slug !== primarySpace.slug
           ? ws
           : {
               ...ws,
@@ -361,7 +374,7 @@ export function FirstlightApp() {
     commitSnapshot((prev) => ({
       ...prev,
       workspaces: prev.workspaces.map((ws) =>
-        ws.slug !== activeWorkspace.slug
+        ws.slug !== primarySpace.slug
           ? ws
           : {
               ...ws,
@@ -411,21 +424,66 @@ export function FirstlightApp() {
     }
   };
 
-  const handleSignIn = () => {
-    void startGatewaySsoLogin();
+  const handleAuthSuccess = async (loggedInUser: SessionUser) => {
+    setUser(loggedInUser);
+    userRef.current = loggedInUser;
+    setSyncStatus('syncing');
+    showToast(`Chào mừng ${loggedInUser.username}! Đang đồng bộ cài đặt...`);
+
+    const cloud = await fetchCloudStartpage();
+    const nowIso = new Date().toISOString();
+    if (cloud && cloud.workspaces.length > 0) {
+      const nextMood = cloud.autoCircadian ? resolveCircadianMood() : cloud.mood;
+      const merged = { ...cloud, mood: nextMood };
+      setSnapshot(merged);
+      saveLocalSnapshot(merged);
+    } else {
+      const saved = await syncCloudStartpage(snapshot);
+      if (saved) saveLocalSnapshot(saved);
+    }
+
+    saveCacheMeta({ userId: loggedInUser.id, lastSyncedAt: nowIso });
+    setLastSyncedAt(nowIso);
+    setSyncStatus('synced');
+    showToast('Đã đồng bộ cài đặt Cloud & cập nhật Cache');
+  };
+
+  const handleManualSync = async () => {
+    const activeUser = userRef.current;
+    if (!activeUser) return;
+    setSyncStatus('syncing');
+    const cloud = await fetchCloudStartpage();
+    const nowIso = new Date().toISOString();
+    if (cloud && cloud.workspaces.length > 0) {
+      const nextMood = cloud.autoCircadian ? resolveCircadianMood() : cloud.mood;
+      const merged = { ...cloud, mood: nextMood };
+      setSnapshot(merged);
+      saveLocalSnapshot(merged);
+      saveCacheMeta({ userId: activeUser.id, lastSyncedAt: nowIso });
+      setLastSyncedAt(nowIso);
+      setSyncStatus('synced');
+      showToast('Đã tải bản mới nhất từ Cloud vào Cache');
+    } else {
+      setSyncStatus('synced');
+      showToast('Không thể kết nối Cloud, đang dùng Cache cục bộ');
+    }
   };
 
   const handleSignOut = () => {
     void logoutSession().then(() => {
       setUser(null);
-      isAuthenticatedRef.current = false;
+      userRef.current = null;
       setSyncStatus('local');
-      showToast('Đã chuyển về Guest Mode (dữ liệu vẫn lưu cục bộ)');
+      setLastSyncedAt(null);
+      clearLocalSnapshot();
+      setSnapshot(createDefaultSnapshot());
+      setAccountOpen(false);
+      showToast('Đã đăng xuất và khôi phục cài đặt mặc định');
     });
   };
 
   return (
-    <div className={zenMode ? 'zen-active' : ''}>
+    <div>
       <HorizonLightField
         mood={snapshot.mood}
         fxPreset={snapshot.fxPreset}
@@ -441,34 +499,23 @@ export function FirstlightApp() {
           mood={snapshot.mood}
           fxPreset={snapshot.fxPreset}
           motionPaused={snapshot.motionPaused}
-          zenMode={zenMode}
           showWeather={snapshot.widgetVisibility.weather}
           weather={weather}
-          workspaces={snapshot.workspaces}
-          activeWorkspaceSlug={activeWorkspace.slug}
           user={user}
           syncStatus={syncStatus}
           onCycleMood={handleCycleMood}
-          onSelectWorkspace={handleSelectWorkspace}
           onToggleMotion={handleToggleMotion}
           onCycleFxPreset={handleCycleFxPreset}
           onOpenGallery={() => setGalleryOpen(true)}
-          onToggleZen={() => setZenMode((prev) => !prev)}
           onOpenCustomize={() => setDrawerOpen(true)}
-          onSignIn={handleSignIn}
-          onSignOut={handleSignOut}
+          onOpenAccount={() => setAccountOpen(true)}
         />
 
         <section className="w-full flex flex-col items-center gap-6 my-auto py-2">
           <SolarClockHero
             mood={snapshot.mood}
             showSolarArc={snapshot.widgetVisibility.solar}
-            zenMode={zenMode}
-            zenIntention={snapshot.zenIntention}
             username={user?.username ?? null}
-            onChangeZenIntention={(val) =>
-              commitSnapshot((prev) => ({ ...prev, zenIntention: val }))
-            }
           />
 
           <SmartOmnibar
@@ -483,48 +530,43 @@ export function FirstlightApp() {
             onNotify={showToast}
           />
 
-          {!zenMode ? (
-            <AmbientWidgetsGrid
-              visibility={snapshot.widgetVisibility}
-              motionPaused={snapshot.motionPaused}
-              tasks={activeWorkspace.focusTasks}
-              scratchpad={snapshot.scratchpad}
-              user={user}
-              syncStatus={syncStatus}
-              onToggleTask={handleToggleTask}
-              onAddTask={handleAddTask}
-              onDeleteTask={handleDeleteTask}
-              onChangeScratchpad={(val) => commitSnapshot((prev) => ({ ...prev, scratchpad: val }))}
-              onSignIn={handleSignIn}
-            />
-          ) : null}
+          <AmbientWidgetsGrid
+            visibility={snapshot.widgetVisibility}
+            motionPaused={snapshot.motionPaused}
+            tasks={primarySpace.focusTasks}
+            scratchpad={snapshot.scratchpad}
+            user={user}
+            syncStatus={syncStatus}
+            onToggleTask={handleToggleTask}
+            onAddTask={handleAddTask}
+            onDeleteTask={handleDeleteTask}
+            onChangeScratchpad={(val) => commitSnapshot((prev) => ({ ...prev, scratchpad: val }))}
+            onOpenAccount={() => setAccountOpen(true)}
+          />
         </section>
 
-        <footer className="w-full flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="hidden lg:block text-xs" style={{ color: 'var(--fl-text-muted)' }}>
-            Giữ chuột để tụ xoáy · Thả để bung sáng · Phím <span className="mono">E</span> đổi FX
-          </div>
-
-          {!zenMode ? (
-            <FloatingDock
-              mood={snapshot.mood}
-              motionPaused={snapshot.motionPaused}
-              bookmarks={activeWorkspace.bookmarks}
-              onAddBookmark={handleAddBookmark}
-              onRenameBookmark={handleRenameBookmark}
-              onDeleteBookmark={handleDeleteBookmark}
-            />
-          ) : (
-            <div />
-          )}
-
-          <FocusAudioCapsule
-            visible={snapshot.widgetVisibility.capsule}
-            audioVolume={snapshot.audioVolume}
-            onNotify={showToast}
+        <footer className="relative z-20 w-full flex items-center justify-center">
+          <FloatingDock
+            mood={snapshot.mood}
+            motionPaused={snapshot.motionPaused}
+            bookmarks={primarySpace.bookmarks}
+            onAddBookmark={handleAddBookmark}
+            onRenameBookmark={handleRenameBookmark}
+            onDeleteBookmark={handleDeleteBookmark}
           />
         </footer>
       </main>
+
+      <AccountDrawer
+        open={accountOpen}
+        user={user}
+        syncStatus={syncStatus}
+        lastSyncedAt={lastSyncedAt}
+        onClose={() => setAccountOpen(false)}
+        onAuthSuccess={(u) => void handleAuthSuccess(u)}
+        onManualSync={() => void handleManualSync()}
+        onSignOut={handleSignOut}
+      />
 
       <CustomizeDrawer
         open={drawerOpen}
@@ -553,7 +595,6 @@ export function FirstlightApp() {
         onChangeSurfaceOpacity={(val) =>
           commitSnapshot((prev) => ({ ...prev, surfaceOpacity: val }))
         }
-        onChangeAudioVolume={(val) => commitSnapshot((prev) => ({ ...prev, audioVolume: val }))}
         onToggleWidget={(key: keyof WidgetVisibility) =>
           commitSnapshot((prev) => ({
             ...prev,
@@ -573,9 +614,8 @@ export function FirstlightApp() {
 
       <CommandPalette
         open={paletteOpen}
-        bookmarks={activeWorkspace.bookmarks}
+        bookmarks={primarySpace.bookmarks}
         motionPaused={snapshot.motionPaused}
-        zenMode={zenMode}
         onClose={() => setPaletteOpen(false)}
         onActivateBang={(code) => {
           setActiveBang(code);
@@ -584,8 +624,8 @@ export function FirstlightApp() {
         onCycleFxPreset={handleCycleFxPreset}
         onOpenGallery={() => setGalleryOpen(true)}
         onToggleMotion={handleToggleMotion}
-        onToggleZen={() => setZenMode((prev) => !prev)}
         onOpenCustomize={() => setDrawerOpen(true)}
+        onOpenAccount={() => setAccountOpen(true)}
       />
 
       <ThemeGalleryModal

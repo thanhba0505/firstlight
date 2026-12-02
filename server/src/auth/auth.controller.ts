@@ -14,7 +14,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Response } from 'express';
 import { AuthService } from './auth.service';
 import { AuthenticatedRequest, SESSION_COOKIE_NAME, SessionUser } from './auth.types';
-import { SsoCallbackDto } from './dto/sso-callback.dto';
+import { GoogleLoginDto, LoginDto, RegisterDto } from './dto/auth.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 
 @ApiTags('Authentication')
@@ -25,24 +25,39 @@ export class AuthController {
     private readonly configService: ConfigService,
   ) {}
 
-  @Post('sso/callback')
+  @Post('login')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Exchange Central Gateway PKCE authorization code for session cookie' })
-  async ssoCallback(
-    @Body() dto: SsoCallbackDto,
+  @ApiOperation({ summary: 'Sign in with Central Gateway credentials via BFF proxy' })
+  async login(
+    @Body() dto: LoginDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<{ authenticated: true; user: SessionUser }> {
-    const { token, user } = await this.authService.exchangeSsoCode(dto);
-    const isProduction = this.configService.get<string>('NODE_ENV') === 'production';
+    const { token, user } = await this.authService.login(dto);
+    this.setSessionCookie(res, token, dto.rememberMe ? 30 : 7);
+    return { authenticated: true, user };
+  }
 
-    res.cookie(SESSION_COOKIE_NAME, token, {
-      httpOnly: true,
-      sameSite: isProduction ? 'none' : 'lax',
-      secure: isProduction,
-      path: '/',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
+  @Post('register')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Register a new account on Central Gateway via BFF proxy' })
+  async register(
+    @Body() dto: RegisterDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ authenticated: true; user: SessionUser }> {
+    const { token, user } = await this.authService.register(dto);
+    this.setSessionCookie(res, token, 7);
+    return { authenticated: true, user };
+  }
 
+  @Post('google')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Sign in with Google ID token via Central Gateway BFF proxy' })
+  async googleLogin(
+    @Body() dto: GoogleLoginDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ authenticated: true; user: SessionUser }> {
+    const { token, user } = await this.authService.googleLogin(dto);
+    this.setSessionCookie(res, token, 30);
     return { authenticated: true, user };
   }
 
@@ -83,5 +98,17 @@ export class AuthController {
     });
 
     return { success: true };
+  }
+
+  private setSessionCookie(res: Response, token: string, ttlDays: number): void {
+    const isProduction = this.configService.get<string>('NODE_ENV') === 'production';
+
+    res.cookie(SESSION_COOKIE_NAME, token, {
+      httpOnly: true,
+      sameSite: isProduction ? 'none' : 'lax',
+      secure: isProduction,
+      path: '/',
+      maxAge: ttlDays * 24 * 60 * 60 * 1000,
+    });
   }
 }

@@ -7,22 +7,12 @@ import type { MoodId } from '@/lib/types';
 interface SolarClockHeroProps {
   mood: MoodId;
   showSolarArc: boolean;
-  zenMode: boolean;
-  zenIntention: string;
   username: string | null;
-  onChangeZenIntention: (value: string) => void;
 }
 
 const WEEKDAYS_VI = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 
-export function SolarClockHero({
-  mood,
-  showSolarArc,
-  zenMode,
-  zenIntention,
-  username,
-  onChangeZenIntention,
-}: SolarClockHeroProps) {
+export function SolarClockHero({ mood, showSolarArc, username }: SolarClockHeroProps) {
   const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
@@ -97,22 +87,6 @@ export function SolarClockHero({
         {dateStr} · {MOOD_META[mood].greeting}
         {greetingSuffix}
       </p>
-
-      {zenMode ? (
-        <div className="mt-4 w-full max-w-md">
-          <input
-            type="text"
-            value={zenIntention}
-            onChange={(e) => onChangeZenIntention(e.target.value)}
-            placeholder="Đặt mục tiêu chính cho phiên tập trung này..."
-            className="w-full text-center bg-transparent border-b px-3 py-2 text-sm outline-none"
-            style={{
-              borderColor: 'var(--fl-border)',
-              color: 'var(--fl-text-pri)',
-            }}
-          />
-        </div>
-      ) : null}
     </div>
   );
 }

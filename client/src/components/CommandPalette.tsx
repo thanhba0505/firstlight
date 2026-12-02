@@ -21,28 +21,26 @@ interface CommandPaletteProps {
   open: boolean;
   bookmarks: BookmarkItem[];
   motionPaused: boolean;
-  zenMode: boolean;
   onClose: () => void;
   onActivateBang: (code: string) => void;
   onCycleFxPreset: () => void;
   onOpenGallery: () => void;
   onToggleMotion: () => void;
-  onToggleZen: () => void;
   onOpenCustomize: () => void;
+  onOpenAccount: () => void;
 }
 
 export function CommandPalette({
   open,
   bookmarks,
   motionPaused,
-  zenMode,
   onClose,
   onActivateBang,
   onCycleFxPreset,
   onOpenGallery,
   onToggleMotion,
-  onToggleZen,
   onOpenCustomize,
+  onOpenAccount,
 }: CommandPaletteProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [query, setQuery] = useState('');
@@ -86,7 +84,7 @@ export function CommandPalette({
         badge: '✦',
         color: '#fbbf24',
         title: 'Đổi hiệu ứng chuột (Dawn Rays / Firefly / Constellation / Aurora)',
-        subtitle: '5 trạng thái: Di · Đứng yên tụ · Giữ xoáy · Thả bung',
+        subtitle: '5 trạng thái tương tác ánh sáng quanh con trỏ',
         hint: 'E',
         run: onCycleFxPreset,
       },
@@ -111,14 +109,14 @@ export function CommandPalette({
         run: onToggleMotion,
       },
       {
-        id: 'cmd-zen',
+        id: 'cmd-account',
         group: 'Hành động nhanh',
-        badge: 'Z',
-        color: '#94a3b8',
-        title: zenMode ? 'Thoát Zen Mode' : 'Bật Zen Mode',
-        subtitle: 'Thu gọn tiện ích, chỉ giữ đồng hồ & mục tiêu',
-        hint: 'Z',
-        run: onToggleZen,
+        badge: 'AC',
+        color: '#a78bfa',
+        title: 'Mở bảng Tài khoản & Đồng bộ Cloud',
+        subtitle: 'Đăng nhập, xem trạng thái cache và đồng bộ cài đặt',
+        hint: 'User',
+        run: onOpenAccount,
       },
       {
         id: 'cmd-customize',
@@ -136,13 +134,12 @@ export function CommandPalette({
   }, [
     bookmarks,
     motionPaused,
-    zenMode,
     onActivateBang,
     onCycleFxPreset,
     onOpenGallery,
     onToggleMotion,
-    onToggleZen,
     onOpenCustomize,
+    onOpenAccount,
   ]);
 
   const filtered = useMemo(() => {

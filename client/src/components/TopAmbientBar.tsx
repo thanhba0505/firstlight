@@ -1,55 +1,45 @@
 'use client';
 
 import type { MouseEvent } from 'react';
-import { CloudSun, LogIn, LogOut, Pause, Play, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { CloudSun, Pause, Play, SlidersHorizontal, Sparkles, User } from 'lucide-react';
 import { FX_LABELS, MOOD_META } from '@/lib/defaults';
-import type { FxPresetId, MoodId, SessionUser, WeatherData, WorkspaceItem } from '@/lib/types';
+import type { FxPresetId, MoodId, SessionUser, WeatherData } from '@/lib/types';
 
 interface TopAmbientBarProps {
   mood: MoodId;
   fxPreset: FxPresetId;
   motionPaused: boolean;
-  zenMode: boolean;
   showWeather: boolean;
   weather: WeatherData | null;
-  workspaces: WorkspaceItem[];
-  activeWorkspaceSlug: string;
   user: SessionUser | null;
   syncStatus: 'local' | 'syncing' | 'synced';
   onCycleMood: (event: MouseEvent<HTMLButtonElement>) => void;
-  onSelectWorkspace: (slug: string) => void;
   onToggleMotion: () => void;
   onCycleFxPreset: () => void;
   onOpenGallery: () => void;
-  onToggleZen: () => void;
   onOpenCustomize: () => void;
-  onSignIn: () => void;
-  onSignOut: () => void;
+  onOpenAccount: () => void;
 }
 
 export function TopAmbientBar({
   mood,
   fxPreset,
   motionPaused,
-  zenMode,
   showWeather,
   weather,
-  workspaces,
-  activeWorkspaceSlug,
   user,
   syncStatus,
   onCycleMood,
-  onSelectWorkspace,
   onToggleMotion,
   onCycleFxPreset,
   onOpenGallery,
-  onToggleZen,
   onOpenCustomize,
-  onSignIn,
-  onSignOut,
+  onOpenAccount,
 }: TopAmbientBarProps) {
+  const userInitial = user?.username ? user.username.slice(0, 1).toUpperCase() : null;
+
   return (
-    <header className="w-full flex flex-wrap items-center justify-between gap-3">
+    <header className="relative z-20 w-full flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-4">
         <button
           type="button"
@@ -79,7 +69,7 @@ export function TopAmbientBar({
           </span>
         </button>
 
-        {showWeather && !zenMode ? (
+        {showWeather ? (
           <div
             className="hidden sm:flex items-center gap-2 pl-4 border-l text-xs"
             style={{ borderColor: 'var(--fl-border)' }}
@@ -94,30 +84,6 @@ export function TopAmbientBar({
           </div>
         ) : null}
       </div>
-
-      {!zenMode ? (
-        <nav className="fl-glass rounded-full p-1 flex items-center gap-1" aria-label="Workspaces">
-          {workspaces.map((ws, index) => {
-            const active = ws.slug === activeWorkspaceSlug;
-            return (
-              <button
-                key={ws.slug}
-                type="button"
-                onClick={() => onSelectWorkspace(ws.slug)}
-                className="px-3.5 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-all border"
-                style={{
-                  background: active ? 'var(--fl-accent-soft)' : 'transparent',
-                  borderColor: active ? 'var(--fl-accent-ring)' : 'transparent',
-                  color: active ? 'var(--fl-accent)' : 'var(--fl-text-sec)',
-                }}
-              >
-                <span>{ws.name}</span>
-                <span className="mono opacity-65">{index + 1}</span>
-              </button>
-            );
-          })}
-        </nav>
-      ) : null}
 
       <div className="flex items-center gap-2 flex-wrap">
         <button
@@ -134,39 +100,35 @@ export function TopAmbientBar({
           )}
         </button>
 
-        {!zenMode ? (
-          <>
-            <button
-              type="button"
-              onClick={onCycleFxPreset}
-              className="fl-glass-subtle rounded-full px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition"
-              title="Đổi hiệu ứng chuột (E)"
-            >
-              <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--fl-accent)' }} />
-              <span style={{ color: 'var(--fl-text-pri)' }}>{FX_LABELS[fxPreset].label}</span>
-              <span className="mono hidden xl:inline" style={{ color: 'var(--fl-text-muted)' }}>
-                E
-              </span>
-            </button>
+        <button
+          type="button"
+          onClick={onCycleFxPreset}
+          className="fl-glass-subtle rounded-full px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition"
+          title="Đổi hiệu ứng chuột (E)"
+        >
+          <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--fl-accent)' }} />
+          <span style={{ color: 'var(--fl-text-pri)' }}>{FX_LABELS[fxPreset].label}</span>
+          <span className="mono hidden xl:inline" style={{ color: 'var(--fl-text-muted)' }}>
+            E
+          </span>
+        </button>
 
-            <button
-              type="button"
-              onClick={onOpenGallery}
-              className="fl-glass-subtle rounded-full px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition"
-              title="So sánh 4 Circadian Themes"
-            >
-              <span className="flex -space-x-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-400 border border-slate-900" />
-                <span className="w-2.5 h-2.5 rounded-full bg-stone-100 border border-slate-400" />
-                <span className="w-2.5 h-2.5 rounded-full bg-orange-400 border border-slate-900" />
-                <span className="w-2.5 h-2.5 rounded-full bg-sky-300 border border-slate-900" />
-              </span>
-              <span className="hidden md:inline" style={{ color: 'var(--fl-text-pri)' }}>
-                4 Themes
-              </span>
-            </button>
-          </>
-        ) : null}
+        <button
+          type="button"
+          onClick={onOpenGallery}
+          className="fl-glass-subtle rounded-full px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition"
+          title="So sánh 4 Circadian Themes"
+        >
+          <span className="flex -space-x-1">
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-400 border border-slate-900" />
+            <span className="w-2.5 h-2.5 rounded-full bg-stone-100 border border-slate-400" />
+            <span className="w-2.5 h-2.5 rounded-full bg-orange-400 border border-slate-900" />
+            <span className="w-2.5 h-2.5 rounded-full bg-sky-300 border border-slate-900" />
+          </span>
+          <span className="hidden md:inline" style={{ color: 'var(--fl-text-pri)' }}>
+            4 Themes
+          </span>
+        </button>
 
         <button
           type="button"
@@ -183,58 +145,50 @@ export function TopAmbientBar({
 
         <button
           type="button"
-          onClick={onToggleZen}
+          onClick={onOpenCustomize}
           className="fl-glass-subtle rounded-full px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition"
-          title="Zen Mode (Z)"
+          title="Tùy biến không gian (⌘,)"
         >
-          <span style={{ color: 'var(--fl-text-pri)' }}>{zenMode ? 'Thoát Zen' : 'Zen'}</span>
+          <SlidersHorizontal className="w-3.5 h-3.5" style={{ color: 'var(--fl-accent)' }} />
+          <span className="hidden sm:inline" style={{ color: 'var(--fl-text-pri)' }}>
+            Tùy biến
+          </span>
         </button>
 
-        {!zenMode ? (
-          <button
-            type="button"
-            onClick={onOpenCustomize}
-            className="fl-glass-subtle rounded-full px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition"
-            title="Tùy biến không gian (⌘,)"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" style={{ color: 'var(--fl-accent)' }} />
-            <span className="hidden sm:inline" style={{ color: 'var(--fl-text-pri)' }}>
-              Tùy biến
+        <button
+          type="button"
+          onClick={onOpenAccount}
+          className="fl-glass-subtle relative w-8 h-8 rounded-full flex items-center justify-center cursor-pointer hover:opacity-90 transition"
+          title={
+            user
+              ? `Tài khoản: ${user.username} (${syncStatus === 'syncing' ? 'Đang đồng bộ' : 'Đã đồng bộ'})`
+              : 'Đăng nhập / Thông tin tài khoản'
+          }
+          aria-label="Mở bảng tài khoản"
+        >
+          {user?.avatarUrl ? (
+            <img
+              src={user.avatarUrl}
+              alt={user.username}
+              className="w-full h-full rounded-full object-cover"
+            />
+          ) : userInitial ? (
+            <span className="text-xs font-semibold" style={{ color: 'var(--fl-accent)' }}>
+              {userInitial}
             </span>
-          </button>
-        ) : null}
-
-        {user ? (
-          <button
-            type="button"
-            onClick={onSignOut}
-            className="fl-glass-subtle rounded-full px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition"
-            title={`Đăng xuất (${user.email}) · ${syncStatus === 'syncing' ? 'Đang đồng bộ' : 'Đã đồng bộ Cloud'}`}
-          >
+          ) : (
+            <User className="w-4 h-4" style={{ color: 'var(--fl-text-pri)' }} />
+          )}
+          {user ? (
             <span
-              className="w-2 h-2 rounded-full"
+              className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2"
               style={{
                 background: syncStatus === 'syncing' ? 'var(--fl-sky)' : 'var(--fl-success)',
+                borderColor: 'var(--fl-solid)',
               }}
             />
-            <span className="max-w-[90px] truncate" style={{ color: 'var(--fl-text-pri)' }}>
-              {user.username}
-            </span>
-            <LogOut className="w-3.5 h-3.5" style={{ color: 'var(--fl-text-sec)' }} />
-          </button>
-        ) : !zenMode ? (
-          <button
-            type="button"
-            onClick={onSignIn}
-            className="fl-glass-subtle rounded-full px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition"
-            title="Đăng nhập Central Gateway để đồng bộ Cloud"
-          >
-            <LogIn className="w-3.5 h-3.5" style={{ color: 'var(--fl-accent)' }} />
-            <span className="hidden lg:inline" style={{ color: 'var(--fl-text-pri)' }}>
-              Sync SSO
-            </span>
-          </button>
-        ) : null}
+          ) : null}
+        </button>
       </div>
     </header>
   );

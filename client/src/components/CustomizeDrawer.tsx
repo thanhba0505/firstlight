@@ -17,7 +17,6 @@ interface CustomizeDrawerProps {
   onChangeMotionAmplitude: (value: number) => void;
   onChangeBlur: (value: number) => void;
   onChangeSurfaceOpacity: (value: number) => void;
-  onChangeAudioVolume: (value: number) => void;
   onToggleWidget: (key: keyof WidgetVisibility) => void;
   onExportJson: () => void;
   onImportJson: (raw: string) => void;
@@ -27,7 +26,6 @@ interface CustomizeDrawerProps {
 const WIDGET_LABELS: Array<{ key: keyof WidgetVisibility; label: string }> = [
   { key: 'tilt', label: 'Hiệu ứng nghiêng kính 3D' },
   { key: 'solar', label: 'Vòng cung Quỹ đạo Mặt Trời' },
-  { key: 'capsule', label: 'Viên thuốc Pomodoro & Audio' },
   { key: 'focus', label: 'Thẻ Tiêu điểm hôm nay' },
   { key: 'notes', label: 'Thẻ Ghi chú nhanh' },
   { key: 'eco', label: 'Thẻ Hệ sinh thái Prism Hub' },
@@ -46,7 +44,6 @@ export function CustomizeDrawer({
   onChangeMotionAmplitude,
   onChangeBlur,
   onChangeSurfaceOpacity,
-  onChangeAudioVolume,
   onToggleWidget,
   onExportJson,
   onImportJson,
@@ -86,7 +83,7 @@ export function CustomizeDrawer({
               Tùy biến Firstlight
             </h2>
             <p className="text-xs" style={{ color: 'var(--fl-text-sec)' }}>
-              Áp dụng tức thì · Lưu local & đồng bộ Cloud
+              Lưu tức thì vào Cache · Tự đồng bộ khi đăng nhập
             </p>
           </div>
           <button
@@ -219,13 +216,13 @@ export function CustomizeDrawer({
           </label>
         </section>
 
-        {/* 3. Surface Glass & Audio */}
+        {/* 3. Surface Glass */}
         <section className="flex flex-col gap-3">
           <h3
             className="text-xs font-semibold uppercase tracking-wider"
             style={{ color: 'var(--fl-text-muted)' }}
           >
-            Kính mờ & Âm thanh
+            Kính mờ bề mặt
           </h3>
           <label className="flex flex-col gap-1.5 text-xs">
             <div className="flex justify-between">
@@ -257,23 +254,6 @@ export function CustomizeDrawer({
               max={95}
               value={snapshot.surfaceOpacity}
               onChange={(e) => onChangeSurfaceOpacity(Number(e.target.value))}
-              className="fl-range"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1.5 text-xs">
-            <div className="flex justify-between">
-              <span style={{ color: 'var(--fl-text-sec)' }}>Âm lượng Focus Audio</span>
-              <span className="mono" style={{ color: 'var(--fl-accent)' }}>
-                {snapshot.audioVolume}%
-              </span>
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={snapshot.audioVolume}
-              onChange={(e) => onChangeAudioVolume(Number(e.target.value))}
               className="fl-range"
             />
           </label>
