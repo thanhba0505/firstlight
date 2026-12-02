@@ -32,7 +32,7 @@ export class AuthService {
     ).replace(/\/+$/, '');
     const clientId = this.configService.get<string>('CENTRAL_GATEWAY_CLIENT_ID') ?? 'firstlight';
 
-    const response = await fetch(`${gatewayApiUrl}/api/v1/oauth/token`, {
+    const response = await fetch(`${gatewayApiUrl}/api/v1/auth/oauth/token`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

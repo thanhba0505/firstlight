@@ -51,7 +51,7 @@ export async function startGatewaySsoLogin(): Promise<void> {
     state,
   });
 
-  window.location.href = `${GATEWAY_URL}/authorize?${params.toString()}`;
+  window.location.href = `${GATEWAY_URL}/auth/oauth/authorize?${params.toString()}`;
 }
 
 export async function completeGatewaySsoCallback(
