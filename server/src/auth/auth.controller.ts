@@ -37,7 +37,7 @@ export class AuthController {
 
     res.cookie(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
-      sameSite: 'lax',
+      sameSite: isProduction ? 'none' : 'lax',
       secure: isProduction,
       path: '/',
       maxAge: 7 * 24 * 60 * 60 * 1000,
@@ -77,7 +77,7 @@ export class AuthController {
 
     res.clearCookie(SESSION_COOKIE_NAME, {
       httpOnly: true,
-      sameSite: 'lax',
+      sameSite: isProduction ? 'none' : 'lax',
       secure: isProduction,
       path: '/',
     });

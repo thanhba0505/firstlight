@@ -3,6 +3,7 @@ import { resolve } from 'path';
 
 function readAppVersion(): string {
   const candidates = [
+    resolve(__dirname, '../../package.json'),
     resolve(__dirname, '../../../package.json'),
     resolve(__dirname, '../../../../package.json'),
     resolve(process.cwd(), '../package.json'),

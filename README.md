@@ -4,9 +4,12 @@
 
 **Ambient Zen Personal Browser Startpage — part of the Prism Hub ecosystem.**
 
+[![CI Pipeline](https://github.com/thanhba0505/firstlight/actions/workflows/ci.yml/badge.svg)](https://github.com/thanhba0505/firstlight/actions/workflows/ci.yml)
+[![Latest Release](https://img.shields.io/github/v/release/thanhba0505/firstlight?color=f59e0b&style=flat-square&label=Release)](https://github.com/thanhba0505/firstlight/releases)
 [![Version](https://img.shields.io/badge/version-v0.1.0-f59e0b?style=flat-square)](https://github.com/thanhba0505/firstlight/releases)
-[![Client](https://img.shields.io/badge/Client-Next.js%2015-0f172a?style=flat-square&logo=next.js)](http://localhost:7100)
-[![Server](https://img.shields.io/badge/Server-NestJS%2010-ea2845?style=flat-square&logo=nestjs)](http://localhost:7101/api/docs)
+[![Client Web App](https://img.shields.io/badge/Client-Live%20on%20Vercel-10b981?style=flat-square&logo=vercel)](https://firstlight-client.vercel.app)
+[![Server API](https://img.shields.io/badge/Server-API%20v1-0284c7?style=flat-square&logo=nestjs)](https://firstlight-server.vercel.app/api/v1)
+[![Swagger OpenAPI](https://img.shields.io/badge/Docs-Swagger%20OpenAPI-85ea2d?style=flat-square&logo=swagger)](https://firstlight-server.vercel.app/api/docs)
 [![License: MIT](https://img.shields.io/badge/License-MIT-6366f1?style=flat-square)](LICENSE)
 
 [🧭 Prism Hub Docs](https://github.com/thanhba0505/prism-hub/blob/main/docs/README.md) • [📖 Architecture](https://github.com/thanhba0505/prism-hub/blob/main/docs/firstlight/architecture.md) • [🔌 API Reference](https://github.com/thanhba0505/prism-hub/blob/main/docs/firstlight/api-reference.md) • [🎨 Frontend Guide](https://github.com/thanhba0505/prism-hub/blob/main/docs/firstlight/frontend.md) • [🚀 Deployment](https://github.com/thanhba0505/prism-hub/blob/main/docs/firstlight/deployment.md) • [🤖 AGENTS.md](https://github.com/thanhba0505/prism-hub/blob/main/AGENTS.md)
