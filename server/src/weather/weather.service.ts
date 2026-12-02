@@ -4,6 +4,8 @@ export interface WeatherResponse {
   temperatureC: number;
   weatherCode: number;
   conditionLabel: string;
+  sunriseMinutes: number;
+  sunsetMinutes: number;
   cached: boolean;
   fetchedAt: string;
 }
@@ -18,9 +20,26 @@ interface OpenMeteoPayload {
     temperature_2m?: number;
     weather_code?: number;
   };
+  daily?: {
+    sunrise?: string[];
+    sunset?: string[];
+  };
 }
 
 const CACHE_TTL_MS = 15 * 60 * 1000;
+const DEFAULT_SUNRISE_MINUTES = 354; // 05:54
+const DEFAULT_SUNSET_MINUTES = 1058; // 17:38
+
+export function parseIsoLocalMinutes(raw: string | undefined, fallback: number): number {
+  if (!raw) return fallback;
+  const match = raw.match(/T(\d{2}):(\d{2})/);
+  if (!match) return fallback;
+  const hours = Number.parseInt(match[1], 10);
+  const minutes = Number.parseInt(match[2], 10);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return fallback;
+  const total = hours * 60 + minutes;
+  return total >= 0 && total < 1440 ? total : fallback;
+}
 
 export function mapWmoWeatherCode(code: number): string {
   if (code === 0) return 'Trời quang';
@@ -53,7 +72,7 @@ export class WeatherService {
     try {
       const url =
         `https://api.open-meteo.com/v1/forecast?latitude=${safeLat.toFixed(4)}` +
-        `&longitude=${safeLon.toFixed(4)}&current=temperature_2m,weather_code&timezone=auto`;
+        `&longitude=${safeLon.toFixed(4)}&current=temperature_2m,weather_code&daily=sunrise,sunset&forecast_days=1&timezone=auto`;
       const response = await fetch(url, { signal: AbortSignal.timeout(4000) });
 
       if (!response.ok) {
@@ -72,6 +91,8 @@ export class WeatherService {
         temperatureC: Math.round(temp),
         weatherCode: code,
         conditionLabel: mapWmoWeatherCode(code),
+        sunriseMinutes: parseIsoLocalMinutes(payload.daily?.sunrise?.[0], DEFAULT_SUNRISE_MINUTES),
+        sunsetMinutes: parseIsoLocalMinutes(payload.daily?.sunset?.[0], DEFAULT_SUNSET_MINUTES),
         cached: false,
         fetchedAt: new Date(now).toISOString(),
       };
@@ -88,6 +109,8 @@ export class WeatherService {
       temperatureC: 24,
       weatherCode: 1,
       conditionLabel: 'Sương sớm',
+      sunriseMinutes: DEFAULT_SUNRISE_MINUTES,
+      sunsetMinutes: DEFAULT_SUNSET_MINUTES,
       cached: false,
       fetchedAt: new Date().toISOString(),
     };

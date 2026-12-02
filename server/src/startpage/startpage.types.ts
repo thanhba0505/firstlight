@@ -1,6 +1,20 @@
 export type MoodId = 'dawn' | 'daylight' | 'dusk' | 'midnight';
 export type FxPresetId = 'rays' | 'firefly' | 'constellation' | 'aurora';
 export type SearchEngineName = 'Google' | 'Perplexity' | 'GitHub' | 'DuckDuckGo';
+export type LocaleCode = 'vi' | 'en';
+export type ClockFormat = '24h' | '12h';
+
+export interface WeatherLocation {
+  name: string;
+  lat: number;
+  lon: number;
+}
+
+export interface SearchBangItem {
+  code: string;
+  name: string;
+  urlTemplate: string;
+}
 
 export interface WidgetVisibility {
   solar: boolean;
@@ -11,6 +25,17 @@ export interface WidgetVisibility {
   eco: boolean;
   grain: boolean;
   weather: boolean;
+  locale?: LocaleCode;
+  clockFormat?: ClockFormat;
+  showSeconds?: boolean;
+  showQuickBangs?: boolean;
+  weatherLocation?: WeatherLocation | null;
+  customBangs?: SearchBangItem[];
+}
+
+export interface StartpageMetaResponse {
+  revision: number;
+  updatedAt: string | null;
 }
 
 export interface BookmarkSnapshot {

@@ -4,7 +4,7 @@ import { AuthenticatedRequest, SessionUser } from '../auth/auth.types';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { SyncStartpageDto } from './dto/sync-startpage.dto';
 import { StartpageService } from './startpage.service';
-import { StartpageSnapshot } from './startpage.types';
+import { StartpageMetaResponse, StartpageSnapshot } from './startpage.types';
 
 @ApiTags('Startpage')
 @Controller('startpage')
@@ -17,6 +17,13 @@ export class StartpageController {
   async getStartpage(@Req() req: AuthenticatedRequest): Promise<StartpageSnapshot> {
     const user = req.user as SessionUser;
     return this.startpageService.getOrProvisionSnapshot(user.id);
+  }
+
+  @Get('meta')
+  @ApiOperation({ summary: 'Lightweight revision check for multi-device background sync' })
+  async getMeta(@Req() req: AuthenticatedRequest): Promise<StartpageMetaResponse> {
+    const user = req.user as SessionUser;
+    return this.startpageService.getSnapshotMeta(user.id);
   }
 
   @Put('sync')

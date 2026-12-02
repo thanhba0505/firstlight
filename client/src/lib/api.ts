@@ -1,4 +1,4 @@
-import type { SessionUser, StartpageSnapshot, WeatherData } from './types';
+import type { SessionUser, StartpageMeta, StartpageSnapshot, WeatherData } from './types';
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:7101/api/v1').replace(
   /\/+$/,
@@ -96,6 +96,19 @@ export async function logoutSession(): Promise<void> {
     method: 'POST',
     credentials: 'include',
   }).catch(() => undefined);
+}
+
+export async function fetchStartpageMeta(): Promise<StartpageMeta | null> {
+  try {
+    const response = await fetch(`${API_BASE}/startpage/meta`, {
+      credentials: 'include',
+      cache: 'no-store',
+    });
+    if (!response.ok) return null;
+    return (await response.json()) as StartpageMeta;
+  } catch {
+    return null;
+  }
 }
 
 export async function fetchCloudStartpage(): Promise<StartpageSnapshot | null> {

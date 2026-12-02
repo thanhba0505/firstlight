@@ -1,8 +1,10 @@
 import type {
   FxPresetId,
   MoodId,
+  SearchBangItem,
   SearchEngineName,
   StartpageSnapshot,
+  WeatherLocation,
   WidgetVisibility,
   WorkspaceItem,
 } from './types';
@@ -126,6 +128,23 @@ export const SEARCH_BANGS: Record<string, { code: string; name: string; urlTempl
   '!ddg': { code: '!ddg', name: 'DuckDuckGo', urlTemplate: 'https://duckduckgo.com/?q=' },
 };
 
+export const DEFAULT_QUICK_BANGS: SearchBangItem[] = [
+  { code: '!gh', name: 'GitHub', urlTemplate: 'https://github.com/search?q=' },
+  { code: '!ai', name: 'Perplexity', urlTemplate: 'https://www.perplexity.ai/search?q=' },
+  { code: '!mdn', name: 'MDN Docs', urlTemplate: 'https://developer.mozilla.org/en-US/search?q=' },
+  { code: '!yt', name: 'YouTube', urlTemplate: 'https://www.youtube.com/results?search_query=' },
+];
+
+export const PRESET_WEATHER_CITIES: WeatherLocation[] = [
+  { name: 'TP. Hồ Chí Minh', lat: 10.8231, lon: 106.6297 },
+  { name: 'Hà Nội', lat: 21.0285, lon: 105.8542 },
+  { name: 'Đà Nẵng', lat: 16.0544, lon: 108.2022 },
+  { name: 'Tokyo', lat: 35.6762, lon: 139.6503 },
+  { name: 'Singapore', lat: 1.3521, lon: 103.8198 },
+  { name: 'San Francisco', lat: 37.7749, lon: -122.4194 },
+  { name: 'London', lat: 51.5072, lon: -0.1276 },
+];
+
 export const DEFAULT_WIDGET_VISIBILITY: WidgetVisibility = {
   solar: true,
   tilt: true,
@@ -134,6 +153,11 @@ export const DEFAULT_WIDGET_VISIBILITY: WidgetVisibility = {
   eco: true,
   grain: true,
   weather: true,
+  locale: 'vi',
+  clockFormat: '24h',
+  showSeconds: false,
+  showQuickBangs: true,
+  weatherLocation: null,
 };
 
 export function resolveCircadianMood(date: Date = new Date()): MoodId {

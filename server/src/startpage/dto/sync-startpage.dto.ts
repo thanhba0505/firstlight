@@ -6,6 +6,7 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
+  IsNumber,
   IsOptional,
   IsString,
   Max,
@@ -13,6 +14,42 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+
+export class WeatherLocationDto {
+  @ApiProperty()
+  @IsString()
+  @MaxLength(64)
+  name!: string;
+
+  @ApiProperty()
+  @IsNumber()
+  @Min(-90)
+  @Max(90)
+  lat!: number;
+
+  @ApiProperty()
+  @IsNumber()
+  @Min(-180)
+  @Max(180)
+  lon!: number;
+}
+
+export class SearchBangInputDto {
+  @ApiProperty()
+  @IsString()
+  @MaxLength(16)
+  code!: string;
+
+  @ApiProperty()
+  @IsString()
+  @MaxLength(32)
+  name!: string;
+
+  @ApiProperty()
+  @IsString()
+  @MaxLength(512)
+  urlTemplate!: string;
+}
 
 export class WidgetVisibilityDto {
   @ApiProperty() @IsBoolean() solar!: boolean;
@@ -23,6 +60,40 @@ export class WidgetVisibilityDto {
   @ApiProperty() @IsBoolean() eco!: boolean;
   @ApiProperty() @IsBoolean() grain!: boolean;
   @ApiProperty() @IsBoolean() weather!: boolean;
+
+  @ApiProperty({ required: false, enum: ['vi', 'en'] })
+  @IsOptional()
+  @IsIn(['vi', 'en'])
+  locale?: 'vi' | 'en';
+
+  @ApiProperty({ required: false, enum: ['24h', '12h'] })
+  @IsOptional()
+  @IsIn(['24h', '12h'])
+  clockFormat?: '24h' | '12h';
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsBoolean()
+  showSeconds?: boolean;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsBoolean()
+  showQuickBangs?: boolean;
+
+  @ApiProperty({ required: false, type: WeatherLocationDto, nullable: true })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => WeatherLocationDto)
+  weatherLocation?: WeatherLocationDto | null;
+
+  @ApiProperty({ required: false, type: [SearchBangInputDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => SearchBangInputDto)
+  customBangs?: SearchBangInputDto[];
 }
 
 export class BookmarkInputDto {

@@ -1,8 +1,12 @@
 import { DEFAULT_WIDGET_VISIBILITY, createDefaultWorkspaces } from './startpage-defaults';
 import {
+  ClockFormat,
   FxPresetId,
+  LocaleCode,
   MoodId,
+  SearchBangItem,
   SearchEngineName,
+  WeatherLocation,
   WidgetVisibility,
   WorkspaceSnapshot,
 } from './startpage.types';
@@ -49,13 +53,69 @@ export function sanitizeAccentHex(rawHex: string): string {
   return HEX_COLOR_RE.test(rawHex.trim()) ? rawHex.trim() : '#f59e0b';
 }
 
+function sanitizeWeatherLocation(raw: unknown): WeatherLocation | null | undefined {
+  if (raw === undefined) return undefined;
+  if (raw === null) return null;
+  if (typeof raw !== 'object') return null;
+
+  const obj = raw as Record<string, unknown>;
+  const name = typeof obj.name === 'string' ? obj.name.trim().slice(0, 64) : '';
+  const lat = typeof obj.lat === 'number' && Number.isFinite(obj.lat) ? obj.lat : Number.NaN;
+  const lon = typeof obj.lon === 'number' && Number.isFinite(obj.lon) ? obj.lon : Number.NaN;
+  if (!name || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+
+  return {
+    name,
+    lat: Math.min(90, Math.max(-90, lat)),
+    lon: Math.min(180, Math.max(-180, lon)),
+  };
+}
+
+function sanitizeCustomBangs(raw: unknown): SearchBangItem[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const seen = new Set<string>();
+  const result: SearchBangItem[] = [];
+
+  for (const item of raw.slice(0, 10)) {
+    if (typeof item !== 'object' || item === null) continue;
+    const obj = item as Record<string, unknown>;
+    const rawCode = typeof obj.code === 'string' ? obj.code.trim().toLowerCase() : '';
+    const cleanedBody = rawCode
+      .replace(/^!+/, '')
+      .replace(/[^a-z0-9]/g, '')
+      .slice(0, 12);
+    if (!cleanedBody) continue;
+    const code = `!${cleanedBody}`;
+    if (seen.has(code)) continue;
+    seen.add(code);
+
+    const name = typeof obj.name === 'string' ? obj.name.trim().slice(0, 32) : cleanedBody;
+    const urlTemplate = typeof obj.urlTemplate === 'string' ? sanitizeSafeUrl(obj.urlTemplate) : '';
+    if (!name || !urlTemplate) continue;
+
+    result.push({ code, name, urlTemplate });
+  }
+
+  return result;
+}
+
 export function normalizeWidgetVisibility(input: unknown): WidgetVisibility {
   if (typeof input !== 'object' || input === null) {
     return { ...DEFAULT_WIDGET_VISIBILITY };
   }
 
   const record = input as Record<string, unknown>;
-  return {
+  const locale: LocaleCode | undefined =
+    record.locale === 'en' || record.locale === 'vi' ? record.locale : undefined;
+  const clockFormat: ClockFormat | undefined =
+    record.clockFormat === '12h' || record.clockFormat === '24h' ? record.clockFormat : undefined;
+  const showSeconds = typeof record.showSeconds === 'boolean' ? record.showSeconds : undefined;
+  const showQuickBangs =
+    typeof record.showQuickBangs === 'boolean' ? record.showQuickBangs : undefined;
+  const weatherLocation = sanitizeWeatherLocation(record.weatherLocation);
+  const customBangs = sanitizeCustomBangs(record.customBangs);
+
+  const normalized: WidgetVisibility = {
     solar: typeof record.solar === 'boolean' ? record.solar : DEFAULT_WIDGET_VISIBILITY.solar,
     tilt: typeof record.tilt === 'boolean' ? record.tilt : DEFAULT_WIDGET_VISIBILITY.tilt,
     capsule:
@@ -67,6 +127,15 @@ export function normalizeWidgetVisibility(input: unknown): WidgetVisibility {
     weather:
       typeof record.weather === 'boolean' ? record.weather : DEFAULT_WIDGET_VISIBILITY.weather,
   };
+
+  if (locale !== undefined) normalized.locale = locale;
+  if (clockFormat !== undefined) normalized.clockFormat = clockFormat;
+  if (showSeconds !== undefined) normalized.showSeconds = showSeconds;
+  if (showQuickBangs !== undefined) normalized.showQuickBangs = showQuickBangs;
+  if (weatherLocation !== undefined) normalized.weatherLocation = weatherLocation;
+  if (customBangs !== undefined) normalized.customBangs = customBangs;
+
+  return normalized;
 }
 
 export function normalizeWorkspaces(workspaces: WorkspaceSnapshot[]): WorkspaceSnapshot[] {

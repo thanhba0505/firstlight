@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Cloud, ExternalLink, LogOut, RefreshCw, ShieldCheck, X } from 'lucide-react';
+import type { FirstlightDict } from '@/lib/i18n';
 import type { SessionUser } from '@/lib/types';
 import { AuthForm } from './AuthForm';
 
@@ -10,6 +11,7 @@ interface AccountDrawerProps {
   user: SessionUser | null;
   syncStatus: 'local' | 'syncing' | 'synced';
   lastSyncedAt: string | null;
+  dict: FirstlightDict;
   onClose: () => void;
   onAuthSuccess: (user: SessionUser) => void;
   onManualSync: () => void;
@@ -21,6 +23,7 @@ export function AccountDrawer({
   user,
   syncStatus,
   lastSyncedAt,
+  dict,
   onClose,
   onAuthSuccess,
   onManualSync,
@@ -29,13 +32,13 @@ export function AccountDrawer({
   if (!open) return null;
 
   const formattedSyncTime = lastSyncedAt
-    ? new Date(lastSyncedAt).toLocaleString('vi-VN', {
+    ? new Date(lastSyncedAt).toLocaleString(dict.locale === 'en' ? 'en-US' : 'vi-VN', {
         hour: '2-digit',
         minute: '2-digit',
         day: '2-digit',
         month: '2-digit',
       })
-    : 'Chưa đồng bộ';
+    : dict.common.notSynced;
 
   const initial = user?.username ? user.username.slice(0, 1).toUpperCase() : 'U';
 
@@ -47,19 +50,19 @@ export function AccountDrawer({
       className="fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex justify-end p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Thông tin tài khoản Firstlight"
+      aria-label={user ? dict.account.titleSignedIn : dict.account.titleGuest}
     >
       <aside className="fl-glass-elevated w-full max-w-[380px] h-full rounded-[26px] p-5 flex flex-col gap-5 overflow-y-auto custom-scrollbar">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold" style={{ color: 'var(--fl-text-pri)' }}>
-            {user ? 'Tài khoản' : 'Đăng nhập'}
+            {user ? dict.account.titleSignedIn : dict.account.titleGuest}
           </h2>
           <button
             type="button"
             onClick={onClose}
             className="w-8 h-8 rounded-full flex items-center justify-center border cursor-pointer"
             style={{ borderColor: 'var(--fl-border)', color: 'var(--fl-text-sec)' }}
-            aria-label="Đóng bảng tài khoản"
+            aria-label={dict.common.close}
           >
             <X className="w-4 h-4" />
           </button>
@@ -131,7 +134,7 @@ export function AccountDrawer({
                   className="text-xs font-semibold uppercase tracking-wider whitespace-nowrap"
                   style={{ color: 'var(--fl-text-muted)' }}
                 >
-                  Đồng bộ Cloud
+                  {dict.account.syncTitle}
                 </span>
                 <span
                   className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0"
@@ -142,7 +145,7 @@ export function AccountDrawer({
                   }}
                 >
                   <Cloud className="w-3.5 h-3.5 shrink-0" />
-                  <span>{syncStatus === 'syncing' ? 'Đang đồng bộ...' : 'Đã đồng bộ'}</span>
+                  <span>{syncStatus === 'syncing' ? dict.common.syncing : dict.common.synced}</span>
                 </span>
               </div>
 
@@ -156,7 +159,7 @@ export function AccountDrawer({
                       className="w-3.5 h-3.5 shrink-0"
                       style={{ color: 'var(--fl-success)' }}
                     />
-                    <span className="truncate">Đồng bộ gần nhất</span>
+                    <span className="truncate">{dict.account.lastSync}</span>
                   </span>
                   <span
                     className="mono whitespace-nowrap shrink-0"
@@ -181,7 +184,7 @@ export function AccountDrawer({
                 <RefreshCw
                   className={`w-3.5 h-3.5 shrink-0 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`}
                 />
-                <span>Đồng bộ ngay</span>
+                <span>{dict.account.syncNow}</span>
               </button>
             </section>
 
@@ -192,16 +195,17 @@ export function AccountDrawer({
               style={{ borderColor: 'rgba(244,63,94,0.28)' }}
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span>Đăng xuất</span>
+              <span>{dict.account.signOut}</span>
             </button>
           </>
         ) : (
           <>
             <p className="text-xs leading-relaxed" style={{ color: 'var(--fl-text-sec)' }}>
-              Đăng nhập để lưu và đồng bộ cài đặt giữa các thiết bị.
+              {dict.account.guestHint}
             </p>
 
             <AuthForm
+              dict={dict}
               onSuccess={(loggedInUser) => {
                 onAuthSuccess(loggedInUser);
                 onClose();
@@ -212,7 +216,7 @@ export function AccountDrawer({
               className="mt-auto pt-3 border-t flex items-center justify-between text-xs"
               style={{ borderColor: 'var(--fl-border-soft)' }}
             >
-              <span style={{ color: 'var(--fl-text-muted)' }}>Mở trang riêng</span>
+              <span style={{ color: 'var(--fl-text-muted)' }}>{dict.account.openStandalone}</span>
               <Link
                 href="/login"
                 onClick={onClose}

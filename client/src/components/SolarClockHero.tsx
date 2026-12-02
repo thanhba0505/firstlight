@@ -1,18 +1,30 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { MOOD_META } from '@/lib/defaults';
-import type { MoodId } from '@/lib/types';
+import type { FirstlightDict } from '@/lib/i18n';
+import type { ClockFormat, MoodId } from '@/lib/types';
 
 interface SolarClockHeroProps {
   mood: MoodId;
   showSolarArc: boolean;
+  clockFormat: ClockFormat;
+  showSeconds: boolean;
+  sunriseMinutes: number;
+  sunsetMinutes: number;
   username: string | null;
+  dict: FirstlightDict;
 }
 
-const WEEKDAYS_VI = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
-
-export function SolarClockHero({ mood, showSolarArc, username }: SolarClockHeroProps) {
+export function SolarClockHero({
+  mood,
+  showSolarArc,
+  clockFormat,
+  showSeconds,
+  sunriseMinutes,
+  sunsetMinutes,
+  username,
+  dict,
+}: SolarClockHeroProps) {
   const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
@@ -23,10 +35,21 @@ export function SolarClockHero({ mood, showSolarArc, username }: SolarClockHeroP
     return () => window.clearInterval(intervalId);
   }, []);
 
-  const hours = now ? String(now.getHours()).padStart(2, '0') : '06';
-  const minutes = now ? String(now.getMinutes()).padStart(2, '0') : '15';
-  const mins = now ? now.getHours() * 60 + now.getMinutes() : 375;
-  const solarProgress = Math.max(0, Math.min(1, (mins - 354) / 704));
+  const rawHours = now ? now.getHours() : 6;
+  const rawMinutes = now ? now.getMinutes() : 15;
+  const rawSeconds = now ? now.getSeconds() : 0;
+
+  const is12h = clockFormat === '12h';
+  const period = rawHours >= 12 ? 'PM' : 'AM';
+  const displayHour = is12h ? rawHours % 12 || 12 : rawHours;
+
+  const hours = String(displayHour).padStart(2, '0');
+  const minutes = String(rawMinutes).padStart(2, '0');
+  const seconds = String(rawSeconds).padStart(2, '0');
+
+  const mins = rawHours * 60 + rawMinutes;
+  const daylightSpan = Math.max(60, sunsetMinutes - sunriseMinutes);
+  const solarProgress = Math.max(0, Math.min(1, (mins - sunriseMinutes) / daylightSpan));
 
   const sunX =
     (1 - solarProgress) * (1 - solarProgress) * 14 +
@@ -37,9 +60,7 @@ export function SolarClockHero({ mood, showSolarArc, username }: SolarClockHeroP
     2 * (1 - solarProgress) * solarProgress * -10 +
     solarProgress * solarProgress * 38;
 
-  const dateStr = now
-    ? `${WEEKDAYS_VI[now.getDay()]}, ${now.getDate()} tháng ${now.getMonth() + 1}`
-    : 'Hôm nay';
+  const dateStr = now ? dict.clock.formatDate(now) : dict.clock.today;
   const greetingSuffix = username ? `, ${username}` : '';
 
   return (
@@ -79,12 +100,21 @@ export function SolarClockHero({ mood, showSolarArc, username }: SolarClockHeroP
         </div>
       ) : null}
 
-      <div className="clock-hero mono select-none" aria-live="polite">
-        {hours}:{minutes}
+      <div
+        className="clock-hero mono select-none flex items-baseline justify-center gap-2"
+        aria-live="polite"
+      >
+        <span>
+          {hours}:{minutes}
+          {showSeconds ? <span className="text-[0.42em] opacity-65 ml-1">:{seconds}</span> : null}
+        </span>
+        {is12h ? (
+          <span className="text-lg sm:text-2xl font-medium opacity-70">{period}</span>
+        ) : null}
       </div>
 
       <p className="text-sm sm:text-base mt-1" style={{ color: 'var(--fl-text-sec)' }}>
-        {dateStr} · {MOOD_META[mood].greeting}
+        {dateStr} · {dict.moods[mood].greeting}
         {greetingSuffix}
       </p>
     </div>

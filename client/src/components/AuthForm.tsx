@@ -4,14 +4,16 @@ import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { Lock, Mail, User } from 'lucide-react';
 import { loginWithCredentials, loginWithGoogle, registerAccount } from '@/lib/api';
+import type { FirstlightDict } from '@/lib/i18n';
 import type { SessionUser } from '@/lib/types';
 import { GoogleSignInButton } from './GoogleSignInButton';
 
 interface AuthFormProps {
+  dict: FirstlightDict;
   onSuccess: (user: SessionUser) => void;
 }
 
-export function AuthForm({ onSuccess }: AuthFormProps) {
+export function AuthForm({ dict, onSuccess }: AuthFormProps) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -36,7 +38,7 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
             });
       onSuccess(result.user);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Có lỗi xảy ra, vui lòng thử lại.');
+      setError(err instanceof Error ? err.message : dict.auth.genericError);
     } finally {
       setSubmitting(false);
     }
@@ -49,9 +51,7 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
       const result = await loginWithGoogle(credential);
       onSuccess(result.user);
     } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : 'Đăng nhập bằng Google thất bại. Vui lòng thử lại.',
-      );
+      setError(err instanceof Error ? err.message : dict.auth.googleError);
     } finally {
       setSubmitting(false);
     }
@@ -75,7 +75,7 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
             color: mode === 'login' ? 'var(--fl-on-accent)' : 'var(--fl-text-sec)',
           }}
         >
-          Đăng nhập
+          {dict.auth.login}
         </button>
         <button
           type="button"
@@ -89,14 +89,14 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
             color: mode === 'register' ? 'var(--fl-on-accent)' : 'var(--fl-text-sec)',
           }}
         >
-          Đăng ký
+          {dict.auth.register}
         </button>
       </div>
 
       <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1.5 text-xs">
           <span style={{ color: 'var(--fl-text-sec)' }}>
-            {mode === 'login' ? 'Tên đăng nhập hoặc Email' : 'Tên đăng nhập'}
+            {mode === 'login' ? dict.auth.usernameOrEmail : dict.auth.username}
           </span>
           <div
             className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border"
@@ -107,7 +107,11 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder={mode === 'login' ? 'username hoặc email' : 'vd: thanhba'}
+              placeholder={
+                mode === 'login'
+                  ? dict.auth.usernamePlaceholderLogin
+                  : dict.auth.usernamePlaceholderRegister
+              }
               required
               autoComplete="username"
               className="flex-1 min-w-0 bg-transparent border-0 outline-none text-sm"
@@ -118,7 +122,7 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
 
         {mode === 'register' ? (
           <label className="flex flex-col gap-1.5 text-xs">
-            <span style={{ color: 'var(--fl-text-sec)' }}>Email (tùy chọn)</span>
+            <span style={{ color: 'var(--fl-text-sec)' }}>{dict.auth.emailOptional}</span>
             <div
               className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border"
               style={{ background: 'var(--fl-pill-hover)', borderColor: 'var(--fl-border)' }}
@@ -138,7 +142,7 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
         ) : null}
 
         <label className="flex flex-col gap-1.5 text-xs">
-          <span style={{ color: 'var(--fl-text-sec)' }}>Mật khẩu</span>
+          <span style={{ color: 'var(--fl-text-sec)' }}>{dict.auth.password}</span>
           <div
             className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border"
             style={{ background: 'var(--fl-pill-hover)', borderColor: 'var(--fl-border)' }}
@@ -166,7 +170,7 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
               onChange={(e) => setRememberMe(e.target.checked)}
               className="rounded"
             />
-            <span style={{ color: 'var(--fl-text-sec)' }}>Ghi nhớ</span>
+            <span style={{ color: 'var(--fl-text-sec)' }}>{dict.auth.remember}</span>
           </label>
         ) : null}
 
@@ -186,7 +190,11 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
           className="mt-1 w-full py-2.5 rounded-xl text-xs font-semibold cursor-pointer transition-opacity disabled:opacity-60"
           style={{ background: 'var(--fl-accent)', color: 'var(--fl-on-accent)' }}
         >
-          {submitting ? 'Đang xử lý...' : mode === 'login' ? 'Đăng nhập' : 'Đăng ký'}
+          {submitting
+            ? dict.common.loading
+            : mode === 'login'
+              ? dict.auth.login
+              : dict.auth.register}
         </button>
       </form>
 
@@ -195,14 +203,17 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
           <div className="flex items-center gap-3">
             <div className="flex-1 h-px" style={{ background: 'var(--fl-border-soft)' }} />
             <span className="text-xs" style={{ color: 'var(--fl-text-muted)' }}>
-              hoặc
+              {dict.common.or}
             </span>
             <div className="flex-1 h-px" style={{ background: 'var(--fl-border-soft)' }} />
           </div>
 
           <GoogleSignInButton
             disabled={submitting}
-            label={mode === 'register' ? 'Đăng ký bằng Google' : 'Tiếp tục với Google'}
+            label={mode === 'register' ? dict.auth.registerGoogle : dict.auth.continueGoogle}
+            connectingLabel={dict.auth.connectingGoogle}
+            errorFallback={dict.auth.googleError}
+            notConfiguredText={dict.auth.googleNotConfigured}
             onSuccess={handleGoogleSuccess}
             onError={(msg) => setError(msg)}
           />

@@ -3,11 +3,13 @@
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { X } from 'lucide-react';
 import { MOOD_META, MOOD_ORDER } from '@/lib/defaults';
+import type { FirstlightDict } from '@/lib/i18n';
 import type { MoodId } from '@/lib/types';
 
 interface ThemeGalleryModalProps {
   open: boolean;
   activeMood: MoodId;
+  dict: FirstlightDict;
   onClose: () => void;
   onPickMood: (mood: MoodId, event: ReactMouseEvent<HTMLButtonElement>) => void;
 }
@@ -15,6 +17,7 @@ interface ThemeGalleryModalProps {
 export function ThemeGalleryModal({
   open,
   activeMood,
+  dict,
   onClose,
   onPickMood,
 }: ThemeGalleryModalProps) {
@@ -28,16 +31,16 @@ export function ThemeGalleryModal({
       className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="So sánh 4 Circadian Themes"
+      aria-label={dict.gallery.title}
     >
       <div className="fl-glass-elevated w-full max-w-[920px] max-h-[90vh] rounded-[28px] p-6 flex flex-col gap-5 overflow-y-auto custom-scrollbar">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-lg font-semibold" style={{ color: 'var(--fl-text-pri)' }}>
-              4 Nhịp sáng Circadian của Firstlight
+              {dict.gallery.title}
             </h2>
             <p className="text-xs" style={{ color: 'var(--fl-text-sec)' }}>
-              Chọn nhanh giao diện phù hợp với thời điểm trong ngày
+              {dict.gallery.subtitle}
             </p>
           </div>
           <button
@@ -45,7 +48,7 @@ export function ThemeGalleryModal({
             onClick={onClose}
             className="w-8 h-8 rounded-full flex items-center justify-center border cursor-pointer"
             style={{ borderColor: 'var(--fl-border)', color: 'var(--fl-text-sec)' }}
-            aria-label="Đóng gallery"
+            aria-label={dict.common.close}
           >
             <X className="w-4 h-4" />
           </button>
@@ -54,6 +57,7 @@ export function ThemeGalleryModal({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {MOOD_ORDER.map((moodId, idx) => {
             const m = MOOD_META[moodId];
+            const text = dict.moods[moodId];
             const active = activeMood === moodId;
             return (
               <button
@@ -76,13 +80,13 @@ export function ThemeGalleryModal({
                     style={{ color: m.textPri }}
                   >
                     <span className="w-2 h-2 rounded-full" style={{ background: m.accent }} />0
-                    {idx + 1} · {m.label}
+                    {idx + 1} · {text.label}
                   </span>
                   <span
-                    className="mono px-2.5 py-0.5 rounded-full border"
+                    className="mono px-2.5 py-0.5 rounded-full border whitespace-nowrap"
                     style={{ background: m.cardBg, borderColor: m.border, color: m.accent }}
                   >
-                    {active ? 'Đang dùng · ' : ''}
+                    {active ? dict.common.inUse : ''}
                     {m.window}
                   </span>
                 </div>
@@ -96,14 +100,14 @@ export function ThemeGalleryModal({
                       {m.sampleTime}
                     </div>
                     <div className="text-xs" style={{ color: m.textSec }}>
-                      {m.greeting}
+                      {text.greeting}
                     </div>
                   </div>
                   <div
                     className="w-full max-w-[240px] rounded-xl px-3 py-1.5 border flex justify-between text-xs"
                     style={{ background: m.cardBg, borderColor: m.border, color: m.textSec }}
                   >
-                    <span>Tìm web hoặc !gh...</span>
+                    <span>{dict.gallery.samplePlaceholder}</span>
                     <span className="mono" style={{ color: m.accent }}>
                       ⌘K
                     </span>
@@ -111,7 +115,7 @@ export function ThemeGalleryModal({
                 </div>
 
                 <p className="text-xs leading-relaxed" style={{ color: m.textSec }}>
-                  {m.description}
+                  {text.description}
                 </p>
 
                 <div className="flex items-center justify-between text-xs">
@@ -127,8 +131,8 @@ export function ThemeGalleryModal({
                       {m.swatches.join(' · ')}
                     </span>
                   </div>
-                  <span className="font-medium" style={{ color: m.accent }}>
-                    Áp dụng →
+                  <span className="font-medium whitespace-nowrap" style={{ color: m.accent }}>
+                    {dict.common.apply}
                   </span>
                 </div>
               </button>
