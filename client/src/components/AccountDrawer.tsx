@@ -124,43 +124,66 @@ export function AccountDrawer({
             </div>
 
             <section
-              className="rounded-2xl p-4 border flex flex-col gap-3"
-              style={{ borderColor: 'var(--fl-border-soft)' }}
+              className="rounded-2xl p-4 border flex flex-col gap-3.5"
+              style={{
+                background: 'var(--fl-pill-hover)',
+                borderColor: 'var(--fl-border-soft)',
+              }}
             >
-              <div className="flex items-center justify-between text-xs">
+              <div
+                className="flex items-center justify-between gap-2 pb-3 border-b"
+                style={{ borderColor: 'var(--fl-border-soft)' }}
+              >
                 <span
-                  className="font-semibold uppercase tracking-wider"
+                  className="text-xs font-semibold uppercase tracking-wider whitespace-nowrap"
                   style={{ color: 'var(--fl-text-muted)' }}
                 >
-                  Trạng thái bộ nhớ & Cloud
+                  Đồng bộ Cloud
                 </span>
                 <span
-                  className="flex items-center gap-1.5 font-medium"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0"
                   style={{
+                    background:
+                      syncStatus === 'syncing' ? 'rgba(56,189,248,0.12)' : 'rgba(52,211,153,0.12)',
                     color: syncStatus === 'syncing' ? 'var(--fl-sky)' : 'var(--fl-success)',
                   }}
                 >
-                  <Cloud className="w-3.5 h-3.5" />
-                  {syncStatus === 'syncing' ? 'Đang đồng bộ...' : 'Đã đồng bộ'}
+                  <Cloud className="w-3.5 h-3.5 shrink-0" />
+                  <span>{syncStatus === 'syncing' ? 'Đang đồng bộ...' : 'Đã đồng bộ'}</span>
                 </span>
               </div>
 
-              <div className="flex flex-col gap-2 text-xs" style={{ color: 'var(--fl-text-sec)' }}>
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1.5">
-                    <HardDrive className="w-3.5 h-3.5" style={{ color: 'var(--fl-accent)' }} />
-                    Chế độ mở trang
+              <div
+                className="flex flex-col gap-2.5 text-xs"
+                style={{ color: 'var(--fl-text-sec)' }}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <span className="flex items-center gap-2 min-w-0">
+                    <HardDrive
+                      className="w-3.5 h-3.5 shrink-0"
+                      style={{ color: 'var(--fl-accent)' }}
+                    />
+                    <span className="truncate">Chế độ mở trang</span>
                   </span>
-                  <span className="font-medium" style={{ color: 'var(--fl-text-pri)' }}>
+                  <span
+                    className="font-medium whitespace-nowrap shrink-0"
+                    style={{ color: 'var(--fl-text-pri)' }}
+                  >
                     Cache-First (&lt; 50ms)
                   </span>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1.5">
-                    <ShieldCheck className="w-3.5 h-3.5" style={{ color: 'var(--fl-success)' }} />
-                    Lần đồng bộ gần nhất
+                <div className="flex items-center justify-between gap-3">
+                  <span className="flex items-center gap-2 min-w-0">
+                    <ShieldCheck
+                      className="w-3.5 h-3.5 shrink-0"
+                      style={{ color: 'var(--fl-success)' }}
+                    />
+                    <span className="truncate">Đồng bộ gần nhất</span>
                   </span>
-                  <span className="mono" style={{ color: 'var(--fl-text-pri)' }}>
+                  <span
+                    className="mono whitespace-nowrap shrink-0"
+                    style={{ color: 'var(--fl-text-pri)' }}
+                  >
                     {formattedSyncTime}
                   </span>
                 </div>
@@ -170,7 +193,7 @@ export function AccountDrawer({
                 type="button"
                 onClick={onManualSync}
                 disabled={syncStatus === 'syncing'}
-                className="mt-1 w-full flex items-center justify-center gap-2 py-2 rounded-xl border text-xs font-medium cursor-pointer transition-opacity disabled:opacity-60"
+                className="mt-0.5 w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border text-xs font-semibold cursor-pointer transition-opacity hover:opacity-95 disabled:opacity-60"
                 style={{
                   background: 'var(--fl-accent-soft)',
                   borderColor: 'var(--fl-accent-ring)',
@@ -178,9 +201,9 @@ export function AccountDrawer({
                 }}
               >
                 <RefreshCw
-                  className={`w-3.5 h-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`}
+                  className={`w-3.5 h-3.5 shrink-0 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`}
                 />
-                <span>Tải & Đồng bộ cài đặt từ Cloud ngay</span>
+                <span>Đồng bộ ngay</span>
               </button>
             </section>
 
