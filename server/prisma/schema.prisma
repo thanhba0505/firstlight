@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id        String   @id
+  username  String   @unique
+  email     String   @unique
+  role      String   @default("USER")
+  avatarUrl String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  startpageConfig StartpageConfig?
+  workspaces      Workspace[]
+
+  @@map("users")
+}
+
+model StartpageConfig {
+  id                  String   @id @default(cuid())
+  userId              String   @unique
+  schemaVersion       Int      @default(1)
+  revision            Int      @default(1)
+  mood                String   @default("dawn")
+  autoCircadian       Boolean  @default(false)
+  fxPreset            String   @default("rays")
+  motionPaused        Boolean  @default(false)
+  motionAmplitude     Int      @default(100)
+  blurPx              Int      @default(24)
+  surfaceOpacity      Int      @default(72)
+  audioVolume         Int      @default(45)
+  searchEngine        String   @default("Google")
+  zenIntention        String   @default("")
+  activeWorkspaceSlug String   @default("dev")
+  scratchpad          String   @default("")
+  widgetVisibility    Json
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("startpage_configs")
+}
+
+model Workspace {
+  id        String   @id @default(cuid())
+  userId    String
+  slug      String
+  name      String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookmarks  Bookmark[]
+  focusTasks FocusTask[]
+
+  @@unique([userId, slug])
+  @@index([userId, sortOrder])
+  @@map("workspaces")
+}
+
+model Bookmark {
+  id          String   @id @default(cuid())
+  workspaceId String
+  label       String
+  glyph       String
+  url         String
+  accentHex   String   @default("#f59e0b")
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, sortOrder])
+  @@map("bookmarks")
+}
+
+model FocusTask {
+  id          String   @id @default(cuid())
+  workspaceId String
+  text        String
+  isDone      Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, sortOrder])
+  @@map("focus_tasks")
+}
