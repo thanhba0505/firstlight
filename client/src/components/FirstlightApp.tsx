@@ -250,9 +250,9 @@ function FirstlightShell() {
   }, []);
 
   const applyMoodWithReveal = useCallback(
-    (nextMood: MoodId, event?: ReactMouseEvent<HTMLButtonElement>) => {
+    (nextMood: MoodId, event?: ReactMouseEvent<HTMLButtonElement>, autoCircadian = false) => {
       const update = () => {
-        commitSnapshot((prev) => ({ ...prev, mood: nextMood, autoCircadian: false }));
+        commitSnapshot((prev) => ({ ...prev, mood: nextMood, autoCircadian }));
       };
 
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -282,12 +282,26 @@ function FirstlightShell() {
 
   const handleCycleMood = useCallback(
     (event?: ReactMouseEvent<HTMLButtonElement>) => {
+      if (snapshot.autoCircadian) {
+        const first = MOOD_ORDER[0];
+        applyMoodWithReveal(first, event, false);
+        showToast(dictRef.current.toasts.moodChanged(dictRef.current.moods[first].label));
+        return;
+      }
       const idx = MOOD_ORDER.indexOf(snapshot.mood);
-      const next = MOOD_ORDER[(idx + 1) % MOOD_ORDER.length];
-      applyMoodWithReveal(next, event);
+      if (idx === MOOD_ORDER.length - 1) {
+        const resolved = resolveCircadianMood();
+        applyMoodWithReveal(resolved, event, true);
+        showToast(
+          dictRef.current.toasts.moodChanged(`Auto (${dictRef.current.moods[resolved].label})`),
+        );
+        return;
+      }
+      const next = MOOD_ORDER[idx + 1];
+      applyMoodWithReveal(next, event, false);
       showToast(dictRef.current.toasts.moodChanged(dictRef.current.moods[next].label));
     },
-    [snapshot.mood, applyMoodWithReveal, showToast],
+    [snapshot.autoCircadian, snapshot.mood, applyMoodWithReveal, showToast],
   );
 
   const handleCycleFxPreset = useCallback(() => {
@@ -753,6 +767,7 @@ function FirstlightShell() {
       <main className="fl-shell-reveal relative z-10 min-h-[100dvh] w-full flex flex-col justify-between px-5 sm:px-10 py-6 max-w-[1440px] mx-auto gap-6">
         <TopAmbientBar
           mood={snapshot.mood}
+          autoCircadian={snapshot.autoCircadian}
           fxPreset={snapshot.fxPreset}
           motionPaused={snapshot.motionPaused}
           showWeather={snapshot.widgetVisibility.weather}
@@ -945,7 +960,7 @@ function FirstlightShell() {
 
       {toastMsg ? (
         <div
-          className="fl-glass-elevated fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs font-medium pointer-events-none"
+          className="fl-glass-elevated fixed top-[72px] left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs font-medium pointer-events-none whitespace-nowrap"
           style={{ color: 'var(--fl-text-pri)' }}
           role="status"
           aria-live="polite"
