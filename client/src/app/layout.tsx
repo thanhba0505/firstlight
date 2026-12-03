@@ -25,7 +25,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Firstlight — Ambient Zen Startpage',
+  title: 'Firstlight',
   description:
     'Customizable Ambient Zen personal browser startpage with Circadian themes, HorizonLightField interactive backdrop, and Prism Hub cloud sync.',
 };
