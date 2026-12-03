@@ -9,6 +9,7 @@ import type { FocusTaskItem, WidgetVisibility } from '@/lib/types';
 interface AmbientWidgetsGridProps {
   visibility: WidgetVisibility;
   motionPaused: boolean;
+  openInNewTab: boolean;
   tasks: FocusTaskItem[];
   scratchpad: string;
   syncStatus: 'local' | 'syncing' | 'synced';
@@ -24,6 +25,7 @@ interface AmbientWidgetsGridProps {
 export function AmbientWidgetsGrid({
   visibility,
   motionPaused,
+  openInNewTab,
   tasks,
   scratchpad,
   syncStatus,
@@ -313,8 +315,8 @@ export function AmbientWidgetsGrid({
               <a
                 key={item.name}
                 href={item.url}
-                target="_blank"
-                rel="noopener noreferrer"
+                target={openInNewTab ? '_blank' : '_self'}
+                rel={openInNewTab ? 'noopener noreferrer' : undefined}
                 className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border transition-colors hover:opacity-95"
                 style={{
                   background: 'var(--fl-pill-hover)',

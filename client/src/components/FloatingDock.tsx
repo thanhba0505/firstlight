@@ -9,6 +9,7 @@ import type { BookmarkItem } from '@/lib/types';
 interface FloatingDockProps {
   motionPaused: boolean;
   bookmarks: BookmarkItem[];
+  openInNewTab: boolean;
   dict: FirstlightDict;
   onAddBookmark: (bookmark: Omit<BookmarkItem, 'id' | 'sortOrder'>) => void;
   onUpdateBookmark: (id: string, patch: Omit<BookmarkItem, 'id' | 'sortOrder'>) => void;
@@ -22,6 +23,7 @@ const ACCENT_SWATCHES = ['#fbbf24', '#38bdf8', '#34d399', '#f472b6', '#a5b4fc', 
 export function FloatingDock({
   motionPaused,
   bookmarks,
+  openInNewTab,
   dict,
   onAddBookmark,
   onUpdateBookmark,
@@ -375,8 +377,8 @@ export function FloatingDock({
               </span>
               <a
                 href={item.url}
-                target="_blank"
-                rel="noopener noreferrer"
+                target={openInNewTab ? '_blank' : '_self'}
+                rel={openInNewTab ? 'noopener noreferrer' : undefined}
                 className="w-12 h-12 rounded-2xl flex items-center justify-center border transition-all hover:border-[var(--fl-accent-ring)]"
                 style={{
                   background: 'var(--fl-solid)',

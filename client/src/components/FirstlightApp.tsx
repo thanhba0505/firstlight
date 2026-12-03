@@ -82,6 +82,7 @@ export function FirstlightApp() {
   const clockFormat: ClockFormat = snapshot.widgetVisibility.clockFormat ?? '24h';
   const showSeconds = Boolean(snapshot.widgetVisibility.showSeconds);
   const showQuickBangs = snapshot.widgetVisibility.showQuickBangs !== false;
+  const openInNewTab = Boolean(snapshot.widgetVisibility.openInNewTab);
   const weatherLocation = snapshot.widgetVisibility.weatherLocation ?? null;
   const quickBangs: SearchBangItem[] = useMemo(
     () =>
@@ -753,6 +754,7 @@ export function FirstlightApp() {
             activeBang={activeBang}
             quickBangs={quickBangs}
             showQuickBangs={showQuickBangs}
+            openInNewTab={openInNewTab}
             dict={dict}
             onChangeEngine={(engine: SearchEngineName) =>
               commitSnapshot((prev) => ({ ...prev, searchEngine: engine }))
@@ -765,6 +767,7 @@ export function FirstlightApp() {
           <AmbientWidgetsGrid
             visibility={snapshot.widgetVisibility}
             motionPaused={snapshot.motionPaused}
+            openInNewTab={openInNewTab}
             tasks={primarySpace.focusTasks}
             scratchpad={snapshot.scratchpad}
             syncStatus={syncStatus}
@@ -782,6 +785,7 @@ export function FirstlightApp() {
           <FloatingDock
             motionPaused={snapshot.motionPaused}
             bookmarks={primarySpace.bookmarks}
+            openInNewTab={openInNewTab}
             dict={dict}
             onAddBookmark={handleAddBookmark}
             onUpdateBookmark={handleUpdateBookmark}
@@ -875,6 +879,15 @@ export function FirstlightApp() {
             },
           }))
         }
+        onToggleOpenInNewTab={() =>
+          commitSnapshot((prev) => ({
+            ...prev,
+            widgetVisibility: {
+              ...prev.widgetVisibility,
+              openInNewTab: !prev.widgetVisibility.openInNewTab,
+            },
+          }))
+        }
         onAddCustomBang={handleAddCustomBang}
         onRemoveCustomBang={handleRemoveCustomBang}
         onResetCustomBangs={handleResetCustomBangs}
@@ -891,6 +904,7 @@ export function FirstlightApp() {
         bookmarks={primarySpace.bookmarks}
         quickBangs={quickBangs}
         motionPaused={snapshot.motionPaused}
+        openInNewTab={openInNewTab}
         dict={dict}
         onClose={() => setPaletteOpen(false)}
         onActivateBang={(code) => {

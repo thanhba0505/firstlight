@@ -4,6 +4,7 @@ import type { KeyboardEvent } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import type { FirstlightDict } from '@/lib/i18n';
+import { openDestinationUrl } from '@/lib/navigation';
 import type { BookmarkItem, SearchBangItem } from '@/lib/types';
 
 interface PaletteCommand {
@@ -22,6 +23,7 @@ interface CommandPaletteProps {
   bookmarks: BookmarkItem[];
   quickBangs: SearchBangItem[];
   motionPaused: boolean;
+  openInNewTab: boolean;
   dict: FirstlightDict;
   onClose: () => void;
   onActivateBang: (code: string) => void;
@@ -38,6 +40,7 @@ export function CommandPalette({
   bookmarks,
   quickBangs,
   motionPaused,
+  openInNewTab,
   dict,
   onClose,
   onActivateBang,
@@ -69,7 +72,7 @@ export function CommandPalette({
       title: bm.label,
       subtitle: bm.url,
       hint: dict.palette.openHint,
-      run: () => window.open(bm.url, '_blank', 'noopener,noreferrer'),
+      run: () => openDestinationUrl(bm.url, openInNewTab),
     }));
 
     const bangCmds: PaletteCommand[] = quickBangs.map((b) => ({
@@ -151,6 +154,7 @@ export function CommandPalette({
     bookmarks,
     quickBangs,
     motionPaused,
+    openInNewTab,
     dict,
     onActivateBang,
     onCycleFxPreset,

@@ -48,6 +48,7 @@ export interface FirstlightDict {
     removeBangAria: string;
     paletteTitle: string;
     searchingToast: (query: string, target: string) => string;
+    openingUrlToast: (host: string) => string;
     engineChangedToast: (engine: string) => string;
   };
   widgets: {
@@ -110,6 +111,7 @@ export interface FirstlightDict {
       eco: string;
       weather: string;
       quickBangs: string;
+      openInNewTab: string;
       grain: string;
     };
     bangsSection: string;
@@ -284,6 +286,7 @@ const VI_DICT: FirstlightDict = {
     removeBangAria: 'Xóa lệnh tìm nhanh',
     paletteTitle: 'Bảng lệnh nhanh (⌘K)',
     searchingToast: (q, target) => `Đang tìm "${q}" trên ${target}`,
+    openingUrlToast: (host) => `Đang mở ${host}`,
     engineChangedToast: (engine) => `Tìm kiếm mặc định: ${engine}`,
   },
   widgets: {
@@ -346,6 +349,7 @@ const VI_DICT: FirstlightDict = {
       eco: 'Prism Hub',
       weather: 'Thời tiết',
       quickBangs: 'Nút tìm nhanh (!)',
+      openInNewTab: 'Mở ở tab mới',
       grain: 'Hạt nền mịn',
     },
     bangsSection: 'Lệnh tìm nhanh (!)',
@@ -518,6 +522,7 @@ const EN_DICT: FirstlightDict = {
     removeBangAria: 'Remove search bang',
     paletteTitle: 'Command Palette (⌘K)',
     searchingToast: (q, target) => `Searching "${q}" on ${target}`,
+    openingUrlToast: (host) => `Opening ${host}`,
     engineChangedToast: (engine) => `Default engine: ${engine}`,
   },
   widgets: {
@@ -580,6 +585,7 @@ const EN_DICT: FirstlightDict = {
       eco: 'Prism Hub',
       weather: 'Weather',
       quickBangs: 'Quick bangs (!)',
+      openInNewTab: 'Open in new tab',
       grain: 'Subtle grain',
     },
     bangsSection: 'Quick bangs (!)',

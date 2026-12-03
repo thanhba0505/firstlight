@@ -157,6 +157,7 @@ export const DEFAULT_WIDGET_VISIBILITY: WidgetVisibility = {
   clockFormat: '24h',
   showSeconds: false,
   showQuickBangs: true,
+  openInNewTab: false,
   weatherLocation: null,
 };
 

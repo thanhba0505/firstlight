@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Command, Search, X } from 'lucide-react';
 import { SEARCH_BANGS, SEARCH_ENGINES } from '@/lib/defaults';
 import type { FirstlightDict } from '@/lib/i18n';
+import { openDestinationUrl, tryParseDirectUrl } from '@/lib/navigation';
 import type { SearchBangItem, SearchEngineName } from '@/lib/types';
 
 interface SmartOmnibarProps {
@@ -13,6 +14,7 @@ interface SmartOmnibarProps {
   activeBang: string | null;
   quickBangs: SearchBangItem[];
   showQuickBangs: boolean;
+  openInNewTab: boolean;
   dict: FirstlightDict;
   onChangeEngine: (engine: SearchEngineName) => void;
   onChangeBang: (bang: string | null) => void;
@@ -28,6 +30,7 @@ export function SmartOmnibar({
   activeBang,
   quickBangs,
   showQuickBangs,
+  openInNewTab,
   dict,
   onChangeEngine,
   onChangeBang,
@@ -37,6 +40,7 @@ export function SmartOmnibar({
   const [query, setQuery] = useState('');
   const [engineOpen, setEngineOpen] = useState(false);
   const engineMenuRef = useRef<HTMLDivElement | null>(null);
+  const invertTabRef = useRef(false);
 
   const bangMap = useMemo(() => {
     const map: Record<string, SearchBangItem> = { ...SEARCH_BANGS };
@@ -79,6 +83,10 @@ export function SmartOmnibar({
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Backspace' && query === '' && activeBang) {
       onChangeBang(null);
+      return;
+    }
+    if (e.key === 'Enter') {
+      invertTabRef.current = e.metaKey || e.ctrlKey;
     }
   };
 
@@ -87,14 +95,28 @@ export function SmartOmnibar({
     const trimmed = query.trim();
     if (!trimmed) return;
 
+    const shouldOpenNewTab = invertTabRef.current ? !openInNewTab : openInNewTab;
+    invertTabRef.current = false;
+
     const bang = activeBang ? bangMap[activeBang] : null;
+    const directUrl = !bang ? tryParseDirectUrl(trimmed) : null;
+
+    if (directUrl) {
+      const host = new URL(directUrl).hostname;
+      onNotify(dict.omnibar.openingUrlToast(host));
+      setQuery('');
+      openDestinationUrl(directUrl, shouldOpenNewTab);
+      return;
+    }
+
     const baseUrl = bang ? bang.urlTemplate : SEARCH_ENGINES[searchEngine].urlTemplate;
     const targetName = bang ? bang.name : searchEngine;
+    const destination = `${baseUrl}${encodeURIComponent(trimmed)}`;
 
-    window.open(`${baseUrl}${encodeURIComponent(trimmed)}`, '_blank', 'noopener,noreferrer');
     onNotify(dict.omnibar.searchingToast(trimmed, targetName));
     setQuery('');
     onChangeBang(null);
+    openDestinationUrl(destination, shouldOpenNewTab);
   };
 
   const activeBangObj = activeBang ? bangMap[activeBang] : null;
