@@ -579,6 +579,19 @@ input[type='range'].fl-range::-webkit-slider-thumb {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
 }
 
+@keyframes flShellReveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.fl-shell-reveal {
+  animation: flShellReveal 140ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

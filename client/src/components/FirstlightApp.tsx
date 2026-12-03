@@ -20,8 +20,12 @@ import {
 import { getDict } from '@/lib/i18n';
 import {
   clearLocalSnapshot,
+  loadCachedUser,
+  loadCachedWeather,
   loadCacheMeta,
   loadLocalSnapshot,
+  saveCachedUser,
+  saveCachedWeather,
   saveCacheMeta,
   saveLocalSnapshot,
 } from '@/lib/storage';
@@ -56,19 +60,50 @@ const DEFAULT_SUNSET = 1058;
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
+function loadInitialSnapshot(): StartpageSnapshot {
+  const local = loadLocalSnapshot();
+  const effectiveMood = local.autoCircadian ? resolveCircadianMood() : local.mood;
+  return { ...local, mood: effectiveMood };
+}
+
 export function FirstlightApp() {
-  const [snapshot, setSnapshot] = useState<StartpageSnapshot>(() => createDefaultSnapshot());
-  const [hydrated, setHydrated] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  // Defer rendering until client mount so SSR never paints default clock/settings/widgets
+  useIsomorphicLayoutEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return null;
+  }
+
+  return <FirstlightShell />;
+}
+
+function FirstlightShell() {
+  const [snapshot, setSnapshot] = useState<StartpageSnapshot>(() => loadInitialSnapshot());
   const [activeBang, setActiveBang] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [locatingGps, setLocatingGps] = useState(false);
-  const [user, setUser] = useState<SessionUser | null>(null);
-  const [syncStatus, setSyncStatus] = useState<'local' | 'syncing' | 'synced'>('local');
-  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
-  const [weather, setWeather] = useState<WeatherData | null>(null);
+  const [user, setUser] = useState<SessionUser | null>(() => loadCachedUser());
+  const [syncStatus, setSyncStatus] = useState<'local' | 'syncing' | 'synced'>(() => {
+    const meta = loadCacheMeta();
+    const cachedUser = loadCachedUser();
+    return cachedUser && meta.userId === cachedUser.id && Boolean(meta.lastSyncedAt)
+      ? 'synced'
+      : 'local';
+  });
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(
+    () => loadCacheMeta().lastSyncedAt,
+  );
+  const [weather, setWeather] = useState<WeatherData | null>(() => {
+    const loc = snapshot.widgetVisibility.weatherLocation;
+    return loadCachedWeather(loc?.lat ?? DEFAULT_LAT, loc?.lon ?? DEFAULT_LON);
+  });
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const omnibarRef = useRef<HTMLInputElement | null>(null);
@@ -102,16 +137,6 @@ export function FirstlightApp() {
     }, 2400);
   }, []);
 
-  // Synchronous pre-paint local snapshot hydration (zero theme/text flash on reload)
-  useIsomorphicLayoutEffect(() => {
-    const local = loadLocalSnapshot();
-    const meta = loadCacheMeta();
-    const effectiveMood = local.autoCircadian ? resolveCircadianMood() : local.mood;
-    setSnapshot({ ...local, mood: effectiveMood });
-    setLastSyncedAt(meta.lastSyncedAt);
-    setHydrated(true);
-  }, []);
-
   // Background session check + lightweight revision check for multi-device sync
   useEffect(() => {
     const local = loadLocalSnapshot();
@@ -119,8 +144,16 @@ export function FirstlightApp() {
     let cancelled = false;
 
     void fetchSession().then(async (session) => {
-      if (cancelled || !session.authenticated || !session.user) return;
+      if (cancelled) return;
+      if (!session.authenticated || !session.user) {
+        saveCachedUser(null);
+        setUser(null);
+        userRef.current = null;
+        setSyncStatus('local');
+        return;
+      }
 
+      saveCachedUser(session.user);
       setUser(session.user);
       userRef.current = session.user;
 
@@ -154,23 +187,24 @@ export function FirstlightApp() {
     };
   }, []);
 
-  // Fetch weather whenever hydrated or weather coordinates change
+  // Fetch weather in background and persist cache for instant reload
   const weatherLat = weatherLocation?.lat ?? DEFAULT_LAT;
   const weatherLon = weatherLocation?.lon ?? DEFAULT_LON;
   useEffect(() => {
-    if (!hydrated) return;
     let cancelled = false;
     void fetchWeather(weatherLat, weatherLon).then((data) => {
-      if (!cancelled && data) setWeather(data);
+      if (!cancelled && data) {
+        saveCachedWeather(weatherLat, weatherLon, data);
+        setWeather(data);
+      }
     });
     return () => {
       cancelled = true;
     };
-  }, [hydrated, weatherLat, weatherLon]);
+  }, [weatherLat, weatherLon]);
 
-  // Sync CSS custom properties, data-mood, and document language strictly after hydration
+  // Sync CSS custom properties, data-mood, and document language
   useEffect(() => {
-    if (!hydrated) return;
     document.documentElement.setAttribute('data-mood', snapshot.mood);
     document.documentElement.lang = locale;
     document.documentElement.style.setProperty('--fl-blur', `${snapshot.blurPx}px`);
@@ -178,7 +212,7 @@ export function FirstlightApp() {
       '--fl-surface-alpha',
       String(snapshot.surfaceOpacity / 100),
     );
-  }, [hydrated, snapshot.mood, snapshot.blurPx, snapshot.surfaceOpacity, locale]);
+  }, [snapshot.mood, snapshot.blurPx, snapshot.surfaceOpacity, locale]);
 
   const commitSnapshot = useCallback((updater: (prev: StartpageSnapshot) => StartpageSnapshot) => {
     setSnapshot((prev) => {
@@ -651,6 +685,7 @@ export function FirstlightApp() {
   };
 
   const handleAuthSuccess = async (loggedInUser: SessionUser) => {
+    saveCachedUser(loggedInUser);
     setUser(loggedInUser);
     userRef.current = loggedInUser;
     setSyncStatus('syncing');
@@ -721,9 +756,7 @@ export function FirstlightApp() {
         showGrain={snapshot.widgetVisibility.grain}
       />
 
-      <main
-        className={`relative z-10 min-h-[100dvh] w-full flex flex-col justify-between px-5 sm:px-10 py-6 max-w-[1440px] mx-auto gap-6 transition-opacity duration-200 ${hydrated ? 'opacity-100' : 'opacity-95'}`}
-      >
+      <main className="fl-shell-reveal relative z-10 min-h-[100dvh] w-full flex flex-col justify-between px-5 sm:px-10 py-6 max-w-[1440px] mx-auto gap-6">
         <TopAmbientBar
           mood={snapshot.mood}
           fxPreset={snapshot.fxPreset}
