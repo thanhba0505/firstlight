@@ -108,6 +108,8 @@ function FirstlightShell() {
   const toastTimerRef = useRef<number | null>(null);
   const syncTimerRef = useRef<number | null>(null);
   const userRef = useRef<SessionUser | null>(null);
+  const snapshotRef = useRef<StartpageSnapshot>(snapshot);
+  snapshotRef.current = snapshot;
 
   const locale: LocaleCode = snapshot.widgetVisibility.locale === 'en' ? 'en' : 'vi';
   const dict = useMemo(() => getDict(locale), [locale]);
@@ -213,37 +215,38 @@ function FirstlightShell() {
   }, [snapshot.mood, snapshot.blurPx, snapshot.surfaceOpacity, locale]);
 
   const commitSnapshot = useCallback((updater: (prev: StartpageSnapshot) => StartpageSnapshot) => {
-    setSnapshot((prev) => {
-      const next: StartpageSnapshot = {
-        ...updater(prev),
-        updatedAt: new Date().toISOString(),
-      };
-      saveLocalSnapshot(next);
+    const next: StartpageSnapshot = {
+      ...updater(snapshotRef.current),
+      updatedAt: new Date().toISOString(),
+    };
+    snapshotRef.current = next;
+    setSnapshot(next);
+    saveLocalSnapshot(next);
 
-      const activeUser = userRef.current;
-      if (activeUser) {
-        setSyncStatus('syncing');
-        if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
-        syncTimerRef.current = window.setTimeout(() => {
-          void syncCloudStartpage(next).then((saved) => {
-            if (saved) {
-              const nowIso = new Date().toISOString();
-              // Keep local revision aligned with server so background revision check stays accurate
-              setSnapshot((current) => {
-                const updated = { ...current, revision: saved.revision };
-                saveLocalSnapshot(updated);
-                return updated;
-              });
-              saveCacheMeta({ userId: activeUser.id, lastSyncedAt: nowIso });
-              setLastSyncedAt(nowIso);
-              setSyncStatus('synced');
-            }
-          });
-        }, 600);
-      }
+    const activeUser = userRef.current;
+    if (!activeUser) return;
 
-      return next;
-    });
+    setSyncStatus('syncing');
+    if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = window.setTimeout(() => {
+      void syncCloudStartpage(next).then((saved) => {
+        if (!saved) {
+          setSyncStatus('local');
+          return;
+        }
+        const nowIso = new Date().toISOString();
+        // Keep local revision aligned with server so background revision check stays accurate
+        setSnapshot((current) => {
+          const updated = { ...current, revision: saved.revision };
+          snapshotRef.current = updated;
+          saveLocalSnapshot(updated);
+          return updated;
+        });
+        saveCacheMeta({ userId: activeUser.id, lastSyncedAt: nowIso });
+        setLastSyncedAt(nowIso);
+        setSyncStatus('synced');
+      });
+    }, 600);
   }, []);
 
   const applyMoodWithReveal = useCallback(
@@ -801,7 +804,6 @@ function FirstlightShell() {
             openInNewTab={openInNewTab}
             tasks={primarySpace.focusTasks}
             scratchpad={snapshot.scratchpad}
-            syncStatus={syncStatus}
             dict={dict}
             onToggleTask={handleToggleTask}
             onAddTask={handleAddTask}

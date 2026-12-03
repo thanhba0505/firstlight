@@ -12,7 +12,6 @@ interface AmbientWidgetsGridProps {
   openInNewTab: boolean;
   tasks: FocusTaskItem[];
   scratchpad: string;
-  syncStatus: 'local' | 'syncing' | 'synced';
   dict: FirstlightDict;
   onToggleTask: (taskId: string) => void;
   onAddTask: (text: string) => void;
@@ -28,7 +27,6 @@ export function AmbientWidgetsGrid({
   openInNewTab,
   tasks,
   scratchpad,
-  syncStatus,
   dict,
   onToggleTask,
   onAddTask,
@@ -276,12 +274,6 @@ export function AmbientWidgetsGrid({
             >
               {dict.widgets.notesTitle}
             </h2>
-            <span
-              className="text-xs whitespace-nowrap"
-              style={{ color: syncStatus === 'syncing' ? 'var(--fl-sky)' : 'var(--fl-success)' }}
-            >
-              {syncStatus === 'syncing' ? dict.common.syncing : dict.common.saved}
-            </span>
           </div>
 
           <textarea

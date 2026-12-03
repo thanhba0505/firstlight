@@ -14,7 +14,6 @@ export interface FirstlightDict {
     or: string;
     on: string;
     off: string;
-    saved: string;
     syncing: string;
     synced: string;
     notSynced: string;
@@ -206,7 +205,6 @@ const VI_DICT: FirstlightDict = {
     or: 'hoặc',
     on: 'Bật',
     off: 'Tắt',
-    saved: 'Đã lưu',
     syncing: 'Đang đồng bộ...',
     synced: 'Đã đồng bộ',
     notSynced: 'Chưa đồng bộ',
@@ -427,7 +425,6 @@ const EN_DICT: FirstlightDict = {
     or: 'or',
     on: 'On',
     off: 'Off',
-    saved: 'Saved',
     syncing: 'Syncing...',
     synced: 'Synced',
     notSynced: 'Not synced',
