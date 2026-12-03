@@ -60,9 +60,9 @@ const FX_PALETTES: Record<MoodId, FxPalette> = {
     comp: 'lighter',
   },
   daylight: {
-    cols: ['#d97706', '#0284c7', '#f59e0b', '#059669'],
-    line: 'rgba(217, 119, 6,',
-    comp: 'source-over',
+    cols: ['#2dd4bf', '#fcd34d', '#38bdf8', '#5eead4'],
+    line: 'rgba(45, 212, 191,',
+    comp: 'lighter',
   },
   dusk: {
     cols: ['#fb923c', '#e879f9', '#c084fc', '#fbbf24'],

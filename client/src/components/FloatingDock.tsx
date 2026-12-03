@@ -4,10 +4,9 @@ import type { DragEvent, FormEvent, MouseEvent as ReactMouseEvent } from 'react'
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ExternalLink, Pencil, Plus, Star, Trash2, X } from 'lucide-react';
 import type { FirstlightDict } from '@/lib/i18n';
-import type { BookmarkItem, MoodId } from '@/lib/types';
+import type { BookmarkItem } from '@/lib/types';
 
 interface FloatingDockProps {
-  mood: MoodId;
   motionPaused: boolean;
   bookmarks: BookmarkItem[];
   dict: FirstlightDict;
@@ -21,7 +20,6 @@ interface FloatingDockProps {
 const ACCENT_SWATCHES = ['#fbbf24', '#38bdf8', '#34d399', '#f472b6', '#a5b4fc', '#fb923c'];
 
 export function FloatingDock({
-  mood,
   motionPaused,
   bookmarks,
   dict,
@@ -66,8 +64,6 @@ export function FloatingDock({
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [contextItem, formMode]);
-
-  const isLight = mood === 'daylight';
 
   const openAddForm = () => {
     setContextItem(null);
@@ -354,10 +350,7 @@ export function FloatingDock({
         className="fl-glass rounded-[26px] px-4 py-3 flex flex-wrap items-end justify-center gap-3 max-w-full overflow-visible"
       >
         {bookmarks.map((item, idx) => {
-          const lightOverride = ['#f8fafc', '#cbd5e1', '#e2e8f0'].includes(
-            item.accentHex.toLowerCase(),
-          );
-          const glyphColor = isLight && lightOverride ? '#0f172a' : item.accentHex;
+          const glyphColor = item.accentHex;
           const isDropTarget = dragOverIdx === idx && dragIdx !== null && dragIdx !== idx;
 
           return (
