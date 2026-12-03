@@ -2,10 +2,10 @@
 
 import type { FormEvent, KeyboardEvent, RefObject } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Command, Search, X } from 'lucide-react';
+import { ChevronDown, Search, X } from 'lucide-react';
 import { SEARCH_BANGS, SEARCH_ENGINES } from '@/lib/defaults';
 import type { FirstlightDict } from '@/lib/i18n';
-import { openDestinationUrl, tryParseDirectUrl } from '@/lib/navigation';
+import { openDestinationUrl, resolveBangHomeUrl, tryParseDirectUrl } from '@/lib/navigation';
 import type { SearchBangItem, SearchEngineName } from '@/lib/types';
 
 interface SmartOmnibarProps {
@@ -18,7 +18,6 @@ interface SmartOmnibarProps {
   dict: FirstlightDict;
   onChangeEngine: (engine: SearchEngineName) => void;
   onChangeBang: (bang: string | null) => void;
-  onOpenPalette: () => void;
   onNotify: (message: string) => void;
 }
 
@@ -34,7 +33,6 @@ export function SmartOmnibar({
   dict,
   onChangeEngine,
   onChangeBang,
-  onOpenPalette,
   onNotify,
 }: SmartOmnibarProps) {
   const [query, setQuery] = useState('');
@@ -93,14 +91,35 @@ export function SmartOmnibar({
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmed = query.trim();
-    if (!trimmed) return;
-
     const shouldOpenNewTab = invertTabRef.current ? !openInNewTab : openInNewTab;
     invertTabRef.current = false;
 
-    const bang = activeBang ? bangMap[activeBang] : null;
-    const directUrl = !bang ? tryParseDirectUrl(trimmed) : null;
+    let bang = activeBang ? bangMap[activeBang] : null;
+    let searchText = trimmed;
 
+    // Support typing "!gh" or "!gh react" directly without pressing Space first
+    if (!bang && trimmed.startsWith('!')) {
+      const inlineMatch = trimmed.match(/^(!\w+)(?:\s+(.*))?$/);
+      const matchedBang = inlineMatch ? bangMap[inlineMatch[1].toLowerCase()] : null;
+      if (matchedBang) {
+        bang = matchedBang;
+        searchText = (inlineMatch?.[2] ?? '').trim();
+      }
+    }
+
+    // Pressing Enter with an active bang and empty query navigates straight to that site
+    if (bang && !searchText) {
+      const homeUrl = resolveBangHomeUrl(bang.urlTemplate);
+      onNotify(dict.omnibar.openingUrlToast(bang.name));
+      setQuery('');
+      onChangeBang(null);
+      openDestinationUrl(homeUrl, shouldOpenNewTab);
+      return;
+    }
+
+    if (!searchText) return;
+
+    const directUrl = !bang ? tryParseDirectUrl(searchText) : null;
     if (directUrl) {
       const host = new URL(directUrl).hostname;
       onNotify(dict.omnibar.openingUrlToast(host));
@@ -111,9 +130,9 @@ export function SmartOmnibar({
 
     const baseUrl = bang ? bang.urlTemplate : SEARCH_ENGINES[searchEngine].urlTemplate;
     const targetName = bang ? bang.name : searchEngine;
-    const destination = `${baseUrl}${encodeURIComponent(trimmed)}`;
+    const destination = `${baseUrl}${encodeURIComponent(searchText)}`;
 
-    onNotify(dict.omnibar.searchingToast(trimmed, targetName));
+    onNotify(dict.omnibar.searchingToast(searchText, targetName));
     setQuery('');
     onChangeBang(null);
     openDestinationUrl(destination, shouldOpenNewTab);
@@ -133,23 +152,25 @@ export function SmartOmnibar({
             onClick={() => setEngineOpen((prev) => !prev)}
             aria-expanded={engineOpen}
             aria-haspopup="menu"
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer border transition-colors"
+            className="w-[136px] flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer border transition-colors"
             style={{
               background: 'var(--fl-pill-hover)',
               borderColor: 'var(--fl-border-soft)',
               color: 'var(--fl-text-pri)',
             }}
           >
-            <Search className="w-3.5 h-3.5" style={{ color: 'var(--fl-accent)' }} />
-            <span>{searchEngine}</span>
+            <span className="flex items-center gap-1.5 min-w-0">
+              <Search className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--fl-accent)' }} />
+              <span className="truncate">{searchEngine}</span>
+            </span>
             <ChevronDown
-              className={`w-3 h-3 opacity-70 transition-transform ${engineOpen ? 'rotate-180' : ''}`}
+              className={`w-3 h-3 shrink-0 opacity-70 transition-transform ${engineOpen ? 'rotate-180' : ''}`}
             />
           </button>
 
           {engineOpen ? (
             <div
-              className="fl-glass-elevated absolute left-0 top-full mt-2 z-50 w-44 rounded-2xl p-1.5 flex flex-col gap-0.5"
+              className="fl-glass-elevated absolute left-0 top-full mt-2 z-50 w-[136px] rounded-2xl p-1.5 flex flex-col gap-0.5"
               role="menu"
               aria-label={dict.omnibar.selectEngineAria}
             >
@@ -163,7 +184,7 @@ export function SmartOmnibar({
                     setEngineOpen(false);
                     onNotify(dict.omnibar.engineChangedToast(engine));
                   }}
-                  className="text-left px-3 py-2 rounded-xl text-xs cursor-pointer transition-colors hover:bg-white/10"
+                  className="w-full text-left px-3 py-2 rounded-xl text-xs cursor-pointer transition-colors hover:bg-white/10"
                   style={{
                     background: engine === searchEngine ? 'var(--fl-accent-soft)' : 'transparent',
                     color: engine === searchEngine ? 'var(--fl-accent)' : 'var(--fl-text-pri)',
@@ -208,17 +229,17 @@ export function SmartOmnibar({
 
         <button
           type="button"
-          onClick={onOpenPalette}
-          className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-xl mono text-xs cursor-pointer border"
+          onClick={() => inputRef.current?.focus()}
+          className="shrink-0 flex items-center justify-center min-w-[28px] h-7 px-2 rounded-xl mono text-xs font-medium cursor-pointer border"
           style={{
             background: 'var(--fl-pill-hover)',
             borderColor: 'var(--fl-border-soft)',
             color: 'var(--fl-text-sec)',
           }}
-          title={dict.omnibar.paletteTitle}
+          title={dict.omnibar.focusShortcutTitle}
+          aria-label={dict.omnibar.focusShortcutTitle}
         >
-          <Command className="w-3 h-3" />
-          <span>K</span>
+          F
         </button>
       </form>
 

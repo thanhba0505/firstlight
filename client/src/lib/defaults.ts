@@ -264,8 +264,7 @@ export function createDefaultSnapshot(): StartpageSnapshot {
     surfaceOpacity: 72,
     searchEngine: 'Google',
     activeWorkspaceSlug: 'main',
-    scratchpad:
-      '• Phím tắt: / tìm kiếm · ⌘K bảng lệnh · T đổi nhịp sáng · E đổi hiệu ứng · ⌘, tùy biến',
+    scratchpad: '• Phím tắt: F tìm kiếm · T đổi giao diện · E đổi hiệu ứng · ⌘, tùy biến',
     widgetVisibility: { ...DEFAULT_WIDGET_VISIBILITY },
     workspaces: createDefaultWorkspaces(),
     updatedAt: new Date().toISOString(),

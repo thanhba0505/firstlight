@@ -109,7 +109,7 @@ export function ThemeGalleryModal({
                   >
                     <span>{dict.gallery.samplePlaceholder}</span>
                     <span className="mono" style={{ color: m.accent }}>
-                      ⌘K
+                      F
                     </span>
                   </div>
                 </div>

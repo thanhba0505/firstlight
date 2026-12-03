@@ -33,6 +33,7 @@ export interface FirstlightDict {
     themesTitle: string;
     customize: string;
     customizeTitle: string;
+    toggleLanguageTitle: string;
     accountTitleGuest: string;
     accountLabel: string;
     weatherDefault: string;
@@ -46,7 +47,7 @@ export interface FirstlightDict {
     placeholder: string;
     selectEngineAria: string;
     removeBangAria: string;
-    paletteTitle: string;
+    focusShortcutTitle: string;
     searchingToast: (query: string, target: string) => string;
     openingUrlToast: (host: string) => string;
     engineChangedToast: (engine: string) => string;
@@ -158,24 +159,6 @@ export interface FirstlightDict {
     callbackMissingToken: string;
     backToLogin: string;
   };
-  palette: {
-    placeholder: string;
-    empty: string;
-    groupBookmarks: string;
-    groupBangs: string;
-    groupActions: string;
-    openHint: string;
-    searchOn: (name: string) => string;
-    bangSubtitle: (code: string) => string;
-    actionFx: string;
-    actionFxSub: string;
-    actionThemes: string;
-    actionMotionOn: string;
-    actionMotionOff: string;
-    actionAccount: string;
-    actionCustomize: string;
-    actionLanguage: string;
-  };
   gallery: {
     title: string;
     subtitle: string;
@@ -268,6 +251,7 @@ const VI_DICT: FirstlightDict = {
     themesTitle: 'Xem 4 giao diện',
     customize: 'Tùy biến',
     customizeTitle: 'Tùy biến (⌘,)',
+    toggleLanguageTitle: 'Đổi ngôn ngữ (VI / EN)',
     accountTitleGuest: 'Tài khoản',
     accountLabel: 'Mở bảng tài khoản',
     weatherDefault: 'Sương sớm',
@@ -281,10 +265,10 @@ const VI_DICT: FirstlightDict = {
     },
   },
   omnibar: {
-    placeholder: 'Tìm kiếm, gõ !gh !ai !mdn hoặc ⌘K...',
+    placeholder: 'Tìm kiếm hoặc gõ !gh !ai !mdn...',
     selectEngineAria: 'Chọn công cụ tìm kiếm',
     removeBangAria: 'Xóa lệnh tìm nhanh',
-    paletteTitle: 'Bảng lệnh nhanh (⌘K)',
+    focusShortcutTitle: 'Tìm kiếm nhanh (F)',
     searchingToast: (q, target) => `Đang tìm "${q}" trên ${target}`,
     openingUrlToast: (host) => `Đang mở ${host}`,
     engineChangedToast: (engine) => `Tìm kiếm mặc định: ${engine}`,
@@ -396,24 +380,6 @@ const VI_DICT: FirstlightDict = {
     callbackMissingToken: 'Không tìm thấy mã xác thực từ Google.',
     backToLogin: 'Quay lại',
   },
-  palette: {
-    placeholder: 'Tìm lối tắt hoặc lệnh nhanh...',
-    empty: 'Không có kết quả phù hợp',
-    groupBookmarks: 'Lối tắt',
-    groupBangs: 'Tìm nhanh',
-    groupActions: 'Hành động',
-    openHint: '↵ Mở',
-    searchOn: (name) => `Tìm trên ${name}`,
-    bangSubtitle: (code) => `Dùng lệnh ${code}`,
-    actionFx: 'Đổi hiệu ứng chuột',
-    actionFxSub: 'Dawn Rays · Firefly · Constellation · Aurora',
-    actionThemes: 'Xem 4 giao diện',
-    actionMotionOn: 'Bật hiệu ứng nền',
-    actionMotionOff: 'Tạm dừng hiệu ứng nền',
-    actionAccount: 'Tài khoản',
-    actionCustomize: 'Tùy biến',
-    actionLanguage: 'Đổi ngôn ngữ (VI / EN)',
-  },
   gallery: {
     title: '4 Giao diện theo thời gian',
     subtitle: 'Chọn giao diện phù hợp với thời điểm trong ngày',
@@ -506,6 +472,7 @@ const EN_DICT: FirstlightDict = {
     themesTitle: 'Compare 4 themes',
     customize: 'Customize',
     customizeTitle: 'Customize (⌘,)',
+    toggleLanguageTitle: 'Switch language (VI / EN)',
     accountTitleGuest: 'Account',
     accountLabel: 'Open account drawer',
     weatherDefault: 'Clear sky',
@@ -517,10 +484,10 @@ const EN_DICT: FirstlightDict = {
       date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }),
   },
   omnibar: {
-    placeholder: 'Search web, type !gh !ai !mdn or ⌘K...',
+    placeholder: 'Search web or type !gh !ai !mdn...',
     selectEngineAria: 'Select search engine',
     removeBangAria: 'Remove search bang',
-    paletteTitle: 'Command Palette (⌘K)',
+    focusShortcutTitle: 'Focus search (F)',
     searchingToast: (q, target) => `Searching "${q}" on ${target}`,
     openingUrlToast: (host) => `Opening ${host}`,
     engineChangedToast: (engine) => `Default engine: ${engine}`,
@@ -631,24 +598,6 @@ const EN_DICT: FirstlightDict = {
     callbackFailed: 'Sign-in failed',
     callbackMissingToken: 'Missing Google authentication token.',
     backToLogin: 'Back',
-  },
-  palette: {
-    placeholder: 'Search shortcuts or actions...',
-    empty: 'No matching results',
-    groupBookmarks: 'Shortcuts',
-    groupBangs: 'Quick Search',
-    groupActions: 'Actions',
-    openHint: '↵ Open',
-    searchOn: (name) => `Search on ${name}`,
-    bangSubtitle: (code) => `Use ${code}`,
-    actionFx: 'Switch cursor FX',
-    actionFxSub: 'Dawn Rays · Firefly · Constellation · Aurora',
-    actionThemes: 'Browse 4 themes',
-    actionMotionOn: 'Resume motion',
-    actionMotionOff: 'Pause motion',
-    actionAccount: 'Account',
-    actionCustomize: 'Customize',
-    actionLanguage: 'Switch language (VI / EN)',
   },
   gallery: {
     title: '4 Circadian Themes',

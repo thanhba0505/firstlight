@@ -165,8 +165,8 @@ export function TopAmbientBar({
           onClick={onToggleLocale}
           className="fl-glass-subtle rounded-full px-2.5 py-1.5 mono text-xs font-medium cursor-pointer hover:opacity-90 transition uppercase"
           style={{ color: 'var(--fl-text-pri)' }}
-          title={dict.palette.actionLanguage}
-          aria-label={dict.palette.actionLanguage}
+          title={dict.topBar.toggleLanguageTitle}
+          aria-label={dict.topBar.toggleLanguageTitle}
         >
           {locale}
         </button>

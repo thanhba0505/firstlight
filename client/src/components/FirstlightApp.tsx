@@ -44,7 +44,6 @@ import type {
 } from '@/lib/types';
 import { AccountDrawer } from './AccountDrawer';
 import { AmbientWidgetsGrid } from './AmbientWidgetsGrid';
-import { CommandPalette } from './CommandPalette';
 import { CustomizeDrawer } from './CustomizeDrawer';
 import { FloatingDock } from './FloatingDock';
 import { HorizonLightField } from './HorizonLightField';
@@ -86,7 +85,6 @@ function FirstlightShell() {
   const [activeBang, setActiveBang] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const [paletteOpen, setPaletteOpen] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [locatingGps, setLocatingGps] = useState(false);
   const [user, setUser] = useState<SessionUser | null>(() => loadCachedUser());
@@ -334,24 +332,18 @@ function FirstlightShell() {
         activeEl?.tagName === 'SELECT' ||
         Boolean(activeEl?.isContentEditable);
 
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setPaletteOpen((prev) => !prev);
-        return;
-      }
       if ((e.metaKey || e.ctrlKey) && e.key === ',') {
         e.preventDefault();
         setDrawerOpen((prev) => !prev);
         return;
       }
       if (e.key === 'Escape') {
-        setPaletteOpen(false);
         setDrawerOpen(false);
         setAccountOpen(false);
         setGalleryOpen(false);
         return;
       }
-      if (editing || paletteOpen || galleryOpen || drawerOpen || accountOpen) return;
+      if (editing || galleryOpen || drawerOpen || accountOpen) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
       const lower = e.key.toLowerCase();
@@ -373,7 +365,6 @@ function FirstlightShell() {
     accountOpen,
     drawerOpen,
     galleryOpen,
-    paletteOpen,
     handleCycleFxPreset,
     handleCycleMood,
     handleToggleMotion,
@@ -801,7 +792,6 @@ function FirstlightShell() {
               commitSnapshot((prev) => ({ ...prev, searchEngine: engine }))
             }
             onChangeBang={setActiveBang}
-            onOpenPalette={() => setPaletteOpen(true)}
             onNotify={showToast}
           />
 
@@ -938,26 +928,6 @@ function FirstlightShell() {
           commitSnapshot(() => createDefaultSnapshot());
           showToast(dict.toasts.resetDone);
         }}
-      />
-
-      <CommandPalette
-        open={paletteOpen}
-        bookmarks={primarySpace.bookmarks}
-        quickBangs={quickBangs}
-        motionPaused={snapshot.motionPaused}
-        openInNewTab={openInNewTab}
-        dict={dict}
-        onClose={() => setPaletteOpen(false)}
-        onActivateBang={(code) => {
-          setActiveBang(code);
-          omnibarRef.current?.focus();
-        }}
-        onCycleFxPreset={handleCycleFxPreset}
-        onOpenGallery={() => setGalleryOpen(true)}
-        onToggleMotion={handleToggleMotion}
-        onToggleLocale={handleToggleLocale}
-        onOpenCustomize={() => setDrawerOpen(true)}
-        onOpenAccount={() => setAccountOpen(true)}
       />
 
       <ThemeGalleryModal
