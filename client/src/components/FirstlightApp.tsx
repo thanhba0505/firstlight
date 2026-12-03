@@ -1,7 +1,7 @@
 'use client';
 
 import type { MouseEvent as ReactMouseEvent } from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   fetchCloudStartpage,
   fetchSession,
@@ -54,6 +54,8 @@ const DEFAULT_LON = 106.6297;
 const DEFAULT_SUNRISE = 354;
 const DEFAULT_SUNSET = 1058;
 
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
 export function FirstlightApp() {
   const [snapshot, setSnapshot] = useState<StartpageSnapshot>(() => createDefaultSnapshot());
   const [hydrated, setHydrated] = useState(false);
@@ -100,15 +102,20 @@ export function FirstlightApp() {
     }, 2400);
   }, []);
 
-  // Cache-First instant hydration (< 50ms) + lightweight background revision check for multi-device sync
-  useEffect(() => {
+  // Synchronous pre-paint local snapshot hydration (zero theme/text flash on reload)
+  useIsomorphicLayoutEffect(() => {
     const local = loadLocalSnapshot();
     const meta = loadCacheMeta();
     const effectiveMood = local.autoCircadian ? resolveCircadianMood() : local.mood;
     setSnapshot({ ...local, mood: effectiveMood });
     setLastSyncedAt(meta.lastSyncedAt);
     setHydrated(true);
+  }, []);
 
+  // Background session check + lightweight revision check for multi-device sync
+  useEffect(() => {
+    const local = loadLocalSnapshot();
+    const meta = loadCacheMeta();
     let cancelled = false;
 
     void fetchSession().then(async (session) => {
@@ -161,8 +168,9 @@ export function FirstlightApp() {
     };
   }, [hydrated, weatherLat, weatherLon]);
 
-  // Sync CSS custom properties, data-mood, and document language
+  // Sync CSS custom properties, data-mood, and document language strictly after hydration
   useEffect(() => {
+    if (!hydrated) return;
     document.documentElement.setAttribute('data-mood', snapshot.mood);
     document.documentElement.lang = locale;
     document.documentElement.style.setProperty('--fl-blur', `${snapshot.blurPx}px`);
@@ -170,7 +178,7 @@ export function FirstlightApp() {
       '--fl-surface-alpha',
       String(snapshot.surfaceOpacity / 100),
     );
-  }, [snapshot.mood, snapshot.blurPx, snapshot.surfaceOpacity, locale]);
+  }, [hydrated, snapshot.mood, snapshot.blurPx, snapshot.surfaceOpacity, locale]);
 
   const commitSnapshot = useCallback((updater: (prev: StartpageSnapshot) => StartpageSnapshot) => {
     setSnapshot((prev) => {
