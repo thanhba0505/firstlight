@@ -780,7 +780,6 @@ export function FirstlightApp() {
 
         <footer className="relative z-20 w-full flex items-center justify-center">
           <FloatingDock
-            mood={snapshot.mood}
             motionPaused={snapshot.motionPaused}
             bookmarks={primarySpace.bookmarks}
             dict={dict}

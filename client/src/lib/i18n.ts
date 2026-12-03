@@ -238,7 +238,7 @@ const VI_DICT: FirstlightDict = {
     daylight: {
       label: 'Daylight',
       greeting: 'Tập trung nhẹ nhàng buổi sáng',
-      description: 'Tông sương lá trà dịu mắt, thẻ kính mềm nhẹ chống chói cho ban ngày.',
+      description: 'Tông vịnh ngọc lam trầm mát mắt, sắc nét và dịu nhẹ cho ban ngày.',
     },
     dusk: {
       label: 'Golden Dusk',
@@ -474,7 +474,7 @@ const EN_DICT: FirstlightDict = {
     daylight: {
       label: 'Daylight',
       greeting: 'Calm focus ahead',
-      description: 'Low-glare soft sage canvas with soothing frosted glass cards.',
+      description: 'Deep oceanic teal daytime dark theme with crisp zero-glare contrast.',
     },
     dusk: {
       label: 'Golden Dusk',
