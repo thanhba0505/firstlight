@@ -6,7 +6,7 @@
 
 [![CI Pipeline](https://github.com/thanhba0505/firstlight/actions/workflows/ci.yml/badge.svg)](https://github.com/thanhba0505/firstlight/actions/workflows/ci.yml)
 [![Latest Release](https://img.shields.io/github/v/release/thanhba0505/firstlight?color=f59e0b&style=flat-square&label=Release)](https://github.com/thanhba0505/firstlight/releases)
-[![Version](https://img.shields.io/badge/version-v0.3.2-f59e0b?style=flat-square)](https://github.com/thanhba0505/firstlight/releases)
+[![Version](https://img.shields.io/badge/version-v0.4.0-f59e0b?style=flat-square)](https://github.com/thanhba0505/firstlight/releases)
 [![Client Web App](https://img.shields.io/badge/Client-Live%20on%20Vercel-10b981?style=flat-square&logo=vercel)](https://firstlight-client.vercel.app)
 [![Server API](https://img.shields.io/badge/Server-API%20v1-0284c7?style=flat-square&logo=nestjs)](https://firstlight-server.vercel.app/api/v1)
 [![Swagger OpenAPI](https://img.shields.io/badge/Docs-Swagger%20OpenAPI-85ea2d?style=flat-square&logo=swagger)](https://firstlight-server.vercel.app/api/docs)
