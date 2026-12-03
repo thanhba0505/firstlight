@@ -25,19 +25,18 @@ export function SolarClockHero({
   username,
   dict,
 }: SolarClockHeroProps) {
-  const [now, setNow] = useState<Date | null>(null);
+  const [now, setNow] = useState<Date>(() => new Date());
 
   useEffect(() => {
-    setNow(new Date());
     const intervalId = window.setInterval(() => {
       setNow(new Date());
     }, 1000);
     return () => window.clearInterval(intervalId);
   }, []);
 
-  const rawHours = now ? now.getHours() : 6;
-  const rawMinutes = now ? now.getMinutes() : 15;
-  const rawSeconds = now ? now.getSeconds() : 0;
+  const rawHours = now.getHours();
+  const rawMinutes = now.getMinutes();
+  const rawSeconds = now.getSeconds();
 
   const is12h = clockFormat === '12h';
   const period = rawHours >= 12 ? 'PM' : 'AM';
@@ -60,7 +59,7 @@ export function SolarClockHero({
     2 * (1 - solarProgress) * solarProgress * -10 +
     solarProgress * solarProgress * 38;
 
-  const dateStr = now ? dict.clock.formatDate(now) : dict.clock.today;
+  const dateStr = dict.clock.formatDate(now);
   const greetingSuffix = username ? `, ${username}` : '';
 
   return (
