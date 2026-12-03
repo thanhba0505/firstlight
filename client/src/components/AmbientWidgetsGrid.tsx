@@ -3,11 +3,13 @@
 import type { FormEvent, KeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { useState } from 'react';
 import { Check, ExternalLink, Pencil, Plus, X } from 'lucide-react';
+import { MAX_VISIBLE_WIDGETS } from '@/lib/defaults';
 import type { FirstlightDict } from '@/lib/i18n';
-import type { FocusTaskItem, WidgetVisibility } from '@/lib/types';
+import type { DashboardWidgetItem, FocusTaskItem } from '@/lib/types';
 
 interface AmbientWidgetsGridProps {
-  visibility: WidgetVisibility;
+  widgets: DashboardWidgetItem[];
+  enableTilt: boolean;
   motionPaused: boolean;
   openInNewTab: boolean;
   tasks: FocusTaskItem[];
@@ -21,8 +23,16 @@ interface AmbientWidgetsGridProps {
   onChangeScratchpad: (value: string) => void;
 }
 
+function getGridClassName(count: number): string {
+  if (count === 1) return 'max-w-[440px] grid-cols-1';
+  if (count === 2) return 'max-w-[820px] grid-cols-1 sm:grid-cols-2';
+  if (count === 3) return 'max-w-[1080px] grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
+  return 'max-w-[1280px] grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
+}
+
 export function AmbientWidgetsGrid({
-  visibility,
+  widgets,
+  enableTilt,
   motionPaused,
   openInNewTab,
   tasks,
@@ -39,26 +49,8 @@ export function AmbientWidgetsGrid({
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [editingTaskText, setEditingTaskText] = useState('');
 
-  const ecoLinks = [
-    {
-      name: 'Git Pulse',
-      desc: dict.widgets.ecoLinks.gitPulse,
-      accent: '#38bdf8',
-      url: process.env.NEXT_PUBLIC_GITPULSE_URL ?? 'http://localhost:6100',
-    },
-    {
-      name: 'Wonderlab',
-      desc: dict.widgets.ecoLinks.wonderlab,
-      accent: '#34d399',
-      url: process.env.NEXT_PUBLIC_WONDERLAB_URL ?? 'http://localhost:4100',
-    },
-    {
-      name: 'Central Gateway',
-      desc: dict.widgets.ecoLinks.gateway,
-      accent: '#fbbf24',
-      url: process.env.NEXT_PUBLIC_GATEWAY_URL ?? 'http://localhost:5100',
-    },
-  ];
+  const visibleWidgets = widgets.filter((w) => w.visible).slice(0, MAX_VISIBLE_WIDGETS);
+  if (visibleWidgets.length === 0) return null;
 
   const handleCardPointerMove = (e: ReactPointerEvent<HTMLElement>) => {
     if (motionPaused) return;
@@ -70,7 +62,7 @@ export function AmbientWidgetsGrid({
     card.style.setProperty('--spot-y', `${relY}px`);
     card.style.setProperty('--spot-op', '1');
 
-    if (visibility.tilt) {
+    if (enableTilt) {
       const rx = (relY / rect.height - 0.5) * -2.6;
       const ry = (relX / rect.width - 0.5) * 2.6;
       card.style.setProperty('--tilt-x', `${rx.toFixed(2)}deg`);
@@ -121,226 +113,253 @@ export function AmbientWidgetsGrid({
   };
 
   const completedCount = tasks.filter((t) => t.isDone).length;
-  const visibleCount = [visibility.focus, visibility.notes, visibility.eco].filter(Boolean).length;
-  if (visibleCount === 0) return null;
+  const cardBaseClass =
+    'spotlight-card fl-glass rounded-[22px] p-5 h-[268px] flex flex-col gap-3 overflow-hidden';
 
-  return (
-    <div className="relative z-10 w-full max-w-[1060px] grid grid-cols-1 md:grid-cols-3 gap-4">
-      {visibility.focus ? (
-        <article
-          onPointerMove={handleCardPointerMove}
-          onPointerLeave={handleCardPointerLeave}
-          className="spotlight-card fl-glass rounded-[22px] p-5 flex flex-col gap-3.5"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <h2
-              className="text-xs font-semibold uppercase tracking-wider whitespace-nowrap"
-              style={{ color: 'var(--fl-text-sec)' }}
-            >
-              {dict.widgets.focusTitle}
-            </h2>
-            <div className="flex items-center gap-2 shrink-0">
-              {completedCount > 0 ? (
-                <button
-                  type="button"
-                  onClick={onClearDoneTasks}
-                  className="text-xs cursor-pointer hover:underline whitespace-nowrap"
-                  style={{ color: 'var(--fl-text-muted)' }}
-                >
-                  {dict.widgets.focusClearDone}
-                </button>
-              ) : null}
-              <span
-                className="mono text-xs whitespace-nowrap"
-                style={{ color: 'var(--fl-accent)' }}
+  const renderWidget = (widget: DashboardWidgetItem) => {
+    switch (widget.type) {
+      case 'focus':
+        return (
+          <article
+            key={widget.id}
+            onPointerMove={handleCardPointerMove}
+            onPointerLeave={handleCardPointerLeave}
+            className={cardBaseClass}
+          >
+            <div className="flex items-center justify-between gap-2 shrink-0">
+              <h2
+                className="text-xs font-semibold uppercase tracking-wider whitespace-nowrap"
+                style={{ color: 'var(--fl-text-sec)' }}
               >
-                {completedCount} / {tasks.length}
-              </span>
+                {dict.widgets.focusTitle}
+              </h2>
+              <div className="flex items-center gap-2 shrink-0">
+                {completedCount > 0 ? (
+                  <button
+                    type="button"
+                    onClick={onClearDoneTasks}
+                    className="text-xs cursor-pointer hover:underline whitespace-nowrap"
+                    style={{ color: 'var(--fl-text-muted)' }}
+                  >
+                    {dict.widgets.focusClearDone}
+                  </button>
+                ) : null}
+                <span
+                  className="mono text-xs whitespace-nowrap"
+                  style={{ color: 'var(--fl-accent)' }}
+                >
+                  {completedCount} / {tasks.length}
+                </span>
+              </div>
             </div>
-          </div>
 
-          <div className="flex flex-col gap-1.5 max-h-[152px] overflow-y-auto custom-scrollbar pr-1">
-            {tasks.map((task) => {
-              const isEditing = editingTaskId === task.id;
-              return (
-                <div key={task.id} className="group flex items-center justify-between gap-2 py-1">
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                    <button
-                      type="button"
-                      onClick={() => onToggleTask(task.id)}
-                      className="w-[18px] h-[18px] shrink-0 rounded-[6px] flex items-center justify-center border transition-colors cursor-pointer"
-                      style={{
-                        background: task.isDone ? 'var(--fl-accent)' : 'transparent',
-                        borderColor: task.isDone ? 'var(--fl-accent)' : 'var(--fl-border)',
-                      }}
-                      aria-label={task.text}
-                    >
-                      {task.isDone ? (
-                        <Check className="w-3 h-3" style={{ color: 'var(--fl-on-accent)' }} />
-                      ) : null}
-                    </button>
-
-                    {isEditing ? (
-                      <input
-                        type="text"
-                        value={editingTaskText}
-                        onChange={(e) => setEditingTaskText(e.target.value)}
-                        onBlur={commitTaskEdit}
-                        onKeyDown={handleEditKeyDown}
-                        autoFocus
-                        className="flex-1 min-w-0 bg-transparent border-b outline-none text-sm py-0.5"
-                        style={{ color: 'var(--fl-text-pri)', borderColor: 'var(--fl-accent)' }}
-                      />
-                    ) : (
+            <div className="flex-1 min-h-0 flex flex-col gap-1.5 overflow-y-auto custom-scrollbar pr-1">
+              {tasks.map((task) => {
+                const isEditing = editingTaskId === task.id;
+                return (
+                  <div key={task.id} className="group flex items-center justify-between gap-2 py-1">
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       <button
                         type="button"
                         onClick={() => onToggleTask(task.id)}
-                        onDoubleClick={() => startEditingTask(task)}
-                        className={`text-left text-sm truncate flex-1 min-w-0 cursor-pointer ${task.isDone ? 'line-through opacity-55' : ''}`}
+                        className="w-[18px] h-[18px] shrink-0 rounded-[6px] flex items-center justify-center border transition-colors cursor-pointer"
                         style={{
-                          color: task.isDone ? 'var(--fl-text-muted)' : 'var(--fl-text-pri)',
+                          background: task.isDone ? 'var(--fl-accent)' : 'transparent',
+                          borderColor: task.isDone ? 'var(--fl-accent)' : 'var(--fl-border)',
                         }}
+                        aria-label={task.text}
                       >
-                        {task.text}
+                        {task.isDone ? (
+                          <Check className="w-3 h-3" style={{ color: 'var(--fl-on-accent)' }} />
+                        ) : null}
                       </button>
-                    )}
-                  </div>
 
-                  {!isEditing ? (
-                    <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => startEditingTask(task)}
-                        className="p-1 rounded hover:bg-white/10 cursor-pointer"
-                        style={{ color: 'var(--fl-text-sec)' }}
-                        aria-label={dict.widgets.focusEditAria}
-                      >
-                        <Pencil className="w-3 h-3" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onDeleteTask(task.id)}
-                        className="p-1 rounded hover:bg-rose-500/15 text-rose-400 cursor-pointer"
-                        aria-label={dict.widgets.focusDeleteAria}
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
+                      {isEditing ? (
+                        <input
+                          type="text"
+                          value={editingTaskText}
+                          onChange={(e) => setEditingTaskText(e.target.value)}
+                          onBlur={commitTaskEdit}
+                          onKeyDown={handleEditKeyDown}
+                          autoFocus
+                          className="flex-1 min-w-0 bg-transparent border-b outline-none text-sm py-0.5"
+                          style={{ color: 'var(--fl-text-pri)', borderColor: 'var(--fl-accent)' }}
+                        />
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => onToggleTask(task.id)}
+                          onDoubleClick={() => startEditingTask(task)}
+                          className={`text-left text-sm truncate flex-1 min-w-0 cursor-pointer ${task.isDone ? 'line-through opacity-55' : ''}`}
+                          style={{
+                            color: task.isDone ? 'var(--fl-text-muted)' : 'var(--fl-text-pri)',
+                          }}
+                        >
+                          {task.text}
+                        </button>
+                      )}
                     </div>
-                  ) : null}
-                </div>
-              );
-            })}
-          </div>
 
-          <form
-            onSubmit={handleTaskSubmit}
-            className="mt-auto flex items-center gap-2 pt-2 border-t"
-            style={{ borderColor: 'var(--fl-border-soft)' }}
-          >
-            <input
-              type="text"
-              value={newTaskText}
-              onChange={(e) => setNewTaskText(e.target.value)}
-              placeholder={dict.widgets.focusPlaceholder}
-              className="flex-1 min-w-0 bg-transparent border-0 outline-none text-xs"
-              style={{ color: 'var(--fl-text-pri)' }}
-            />
-            <button
-              type="submit"
-              className="w-6 h-6 rounded-lg flex items-center justify-center cursor-pointer border"
-              style={{
-                background: 'var(--fl-pill-hover)',
-                borderColor: 'var(--fl-border-soft)',
-                color: 'var(--fl-accent)',
-              }}
-              aria-label={dict.widgets.focusAddAria}
+                    {!isEditing ? (
+                      <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => startEditingTask(task)}
+                          className="p-1 rounded hover:bg-white/10 cursor-pointer"
+                          style={{ color: 'var(--fl-text-sec)' }}
+                          aria-label={dict.widgets.focusEditAria}
+                        >
+                          <Pencil className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDeleteTask(task.id)}
+                          className="p-1 rounded hover:bg-rose-500/15 text-rose-400 cursor-pointer"
+                          aria-label={dict.widgets.focusDeleteAria}
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+
+            <form
+              onSubmit={handleTaskSubmit}
+              className="shrink-0 flex items-center gap-2 pt-2 border-t"
+              style={{ borderColor: 'var(--fl-border-soft)' }}
             >
-              <Plus className="w-3.5 h-3.5" />
-            </button>
-          </form>
-        </article>
-      ) : null}
-
-      {visibility.notes ? (
-        <article
-          onPointerMove={handleCardPointerMove}
-          onPointerLeave={handleCardPointerLeave}
-          className="spotlight-card fl-glass rounded-[22px] p-5 flex flex-col gap-3"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <h2
-              className="text-xs font-semibold uppercase tracking-wider whitespace-nowrap"
-              style={{ color: 'var(--fl-text-sec)' }}
-            >
-              {dict.widgets.notesTitle}
-            </h2>
-          </div>
-
-          <textarea
-            value={scratchpad}
-            onChange={(e) => onChangeScratchpad(e.target.value)}
-            placeholder={dict.widgets.notesPlaceholder}
-            rows={6}
-            className="w-full flex-1 resize-none bg-transparent border-0 outline-none text-xs leading-relaxed custom-scrollbar"
-            style={{ color: 'var(--fl-text-pri)' }}
-          />
-        </article>
-      ) : null}
-
-      {visibility.eco ? (
-        <article
-          onPointerMove={handleCardPointerMove}
-          onPointerLeave={handleCardPointerLeave}
-          className="spotlight-card fl-glass rounded-[22px] p-5 flex flex-col gap-3"
-        >
-          <div className="flex items-center justify-between">
-            <h2
-              className="text-xs font-semibold uppercase tracking-wider whitespace-nowrap"
-              style={{ color: 'var(--fl-text-sec)' }}
-            >
-              {dict.widgets.ecoTitle}
-            </h2>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            {ecoLinks.map((item) => (
-              <a
-                key={item.name}
-                href={item.url}
-                target={openInNewTab ? '_blank' : '_self'}
-                rel={openInNewTab ? 'noopener noreferrer' : undefined}
-                className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border transition-colors hover:opacity-95"
+              <input
+                type="text"
+                value={newTaskText}
+                onChange={(e) => setNewTaskText(e.target.value)}
+                placeholder={dict.widgets.focusPlaceholder}
+                className="flex-1 min-w-0 bg-transparent border-0 outline-none text-xs"
+                style={{ color: 'var(--fl-text-pri)' }}
+              />
+              <button
+                type="submit"
+                className="w-6 h-6 rounded-lg flex items-center justify-center cursor-pointer border shrink-0"
                 style={{
                   background: 'var(--fl-pill-hover)',
                   borderColor: 'var(--fl-border-soft)',
+                  color: 'var(--fl-accent)',
                 }}
+                aria-label={dict.widgets.focusAddAria}
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ background: item.accent }}
-                  />
-                  <div className="min-w-0">
-                    <div
-                      className="text-xs font-medium truncate"
-                      style={{ color: 'var(--fl-text-pri)' }}
-                    >
-                      {item.name}
-                    </div>
-                    <div className="text-xs truncate" style={{ color: 'var(--fl-text-muted)' }}>
-                      {item.desc}
-                    </div>
-                  </div>
+                <Plus className="w-3.5 h-3.5" />
+              </button>
+            </form>
+          </article>
+        );
+
+      case 'notes':
+        return (
+          <article
+            key={widget.id}
+            onPointerMove={handleCardPointerMove}
+            onPointerLeave={handleCardPointerLeave}
+            className={cardBaseClass}
+          >
+            <div className="flex items-center justify-between gap-2 shrink-0">
+              <h2
+                className="text-xs font-semibold uppercase tracking-wider whitespace-nowrap"
+                style={{ color: 'var(--fl-text-sec)' }}
+              >
+                {dict.widgets.notesTitle}
+              </h2>
+            </div>
+
+            <textarea
+              value={scratchpad}
+              onChange={(e) => onChangeScratchpad(e.target.value)}
+              placeholder={dict.widgets.notesPlaceholder}
+              className="w-full flex-1 min-h-0 resize-none bg-transparent border-0 outline-none text-xs leading-relaxed overflow-y-auto custom-scrollbar"
+              style={{ color: 'var(--fl-text-pri)' }}
+            />
+          </article>
+        );
+
+      case 'links': {
+        const items = widget.items ?? [];
+        return (
+          <article
+            key={widget.id}
+            onPointerMove={handleCardPointerMove}
+            onPointerLeave={handleCardPointerLeave}
+            className={cardBaseClass}
+          >
+            <div className="flex items-center justify-between gap-2 shrink-0">
+              <h2
+                className="text-xs font-semibold uppercase tracking-wider truncate"
+                style={{ color: 'var(--fl-text-sec)' }}
+              >
+                {widget.title?.trim() || 'Links'}
+              </h2>
+            </div>
+
+            <div className="flex-1 min-h-0 flex flex-col gap-2 overflow-y-auto custom-scrollbar pr-1">
+              {items.length === 0 ? (
+                <div
+                  className="flex-1 flex items-center justify-center text-xs"
+                  style={{ color: 'var(--fl-text-muted)' }}
+                >
+                  {dict.widgets.linksEmpty}
                 </div>
-                <ExternalLink
-                  className="w-3.5 h-3.5 shrink-0"
-                  style={{ color: 'var(--fl-text-sec)' }}
-                />
-              </a>
-            ))}
-          </div>
-        </article>
-      ) : null}
+              ) : (
+                items.map((item) => (
+                  <a
+                    key={item.id}
+                    href={item.url}
+                    target={openInNewTab ? '_blank' : '_self'}
+                    rel={openInNewTab ? 'noopener noreferrer' : undefined}
+                    className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border transition-colors hover:opacity-95 shrink-0"
+                    style={{
+                      background: 'var(--fl-pill-hover)',
+                      borderColor: 'var(--fl-border-soft)',
+                    }}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ background: item.accentHex ?? '#38bdf8' }}
+                      />
+                      <div className="min-w-0">
+                        <div
+                          className="text-xs font-medium truncate"
+                          style={{ color: 'var(--fl-text-pri)' }}
+                        >
+                          {item.name}
+                        </div>
+                        {item.desc ? (
+                          <div
+                            className="text-xs truncate"
+                            style={{ color: 'var(--fl-text-muted)' }}
+                          >
+                            {item.desc}
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                    <ExternalLink
+                      className="w-3.5 h-3.5 shrink-0"
+                      style={{ color: 'var(--fl-text-sec)' }}
+                    />
+                  </a>
+                ))
+              )}
+            </div>
+          </article>
+        );
+      }
+    }
+  };
+
+  return (
+    <div className={`relative z-10 w-full grid gap-4 ${getGridClassName(visibleWidgets.length)}`}>
+      {visibleWidgets.map((widget) => renderWidget(widget))}
     </div>
   );
 }

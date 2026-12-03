@@ -51,6 +51,64 @@ export class SearchBangInputDto {
   urlTemplate!: string;
 }
 
+export class WidgetLinkItemDto {
+  @ApiProperty()
+  @IsString()
+  @MaxLength(64)
+  id!: string;
+
+  @ApiProperty()
+  @IsString()
+  @MaxLength(48)
+  name!: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  @MaxLength(96)
+  desc?: string;
+
+  @ApiProperty()
+  @IsString()
+  @MaxLength(1024)
+  url!: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  @MaxLength(16)
+  accentHex?: string;
+}
+
+export class DashboardWidgetItemDto {
+  @ApiProperty()
+  @IsString()
+  @MaxLength(64)
+  id!: string;
+
+  @ApiProperty({ enum: ['focus', 'notes', 'links'] })
+  @IsIn(['focus', 'notes', 'links'])
+  type!: 'focus' | 'notes' | 'links';
+
+  @ApiProperty()
+  @IsBoolean()
+  visible!: boolean;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  @MaxLength(48)
+  title?: string;
+
+  @ApiProperty({ required: false, type: [WidgetLinkItemDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => WidgetLinkItemDto)
+  items?: WidgetLinkItemDto[];
+}
+
 export class WidgetVisibilityDto {
   @ApiProperty() @IsBoolean() solar!: boolean;
   @ApiProperty() @IsBoolean() tilt!: boolean;
@@ -99,6 +157,14 @@ export class WidgetVisibilityDto {
   @ValidateNested({ each: true })
   @Type(() => SearchBangInputDto)
   customBangs?: SearchBangInputDto[];
+
+  @ApiProperty({ required: false, type: [DashboardWidgetItemDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => DashboardWidgetItemDto)
+  widgetItems?: DashboardWidgetItemDto[];
 }
 
 export class BookmarkInputDto {

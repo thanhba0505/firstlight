@@ -93,4 +93,31 @@ describe('sync-merge.util', () => {
     expect(resolveNextRevision(null)).toBe(1);
     expect(resolveNextRevision(4)).toBe(5);
   });
+
+  it('enforces max 10 visible widgetItems and sanitizes dynamic link URLs', () => {
+    const rawItems = [
+      { id: 'focus', type: 'focus', visible: true },
+      { id: 'notes', type: 'notes', visible: true },
+      ...Array.from({ length: 10 }, (_, idx) => ({
+        id: `links-${idx}`,
+        type: 'links',
+        visible: true,
+        title: `Group ${idx}`,
+        items: [
+          {
+            id: `l-${idx}`,
+            name: 'Unsafe',
+            url: idx === 0 ? 'javascript:alert(1)' : 'notion.so',
+            accentHex: '#38bdf8',
+          },
+        ],
+      })),
+    ];
+
+    const vis = normalizeWidgetVisibility({ widgetItems: rawItems });
+    expect(vis.widgetItems).toHaveLength(12);
+    expect(vis.widgetItems?.filter((w) => w.visible)).toHaveLength(10);
+    expect(vis.widgetItems?.[2]?.items?.[0]?.url).toBe('https://example.com');
+    expect(vis.widgetItems?.[3]?.items?.[0]?.url).toBe('https://notion.so/');
+  });
 });

@@ -60,12 +60,7 @@ export interface FirstlightDict {
     focusClearDone: string;
     notesTitle: string;
     notesPlaceholder: string;
-    ecoTitle: string;
-    ecoLinks: {
-      gitPulse: string;
-      wonderlab: string;
-      gateway: string;
-    };
+    linksEmpty: string;
   };
   dock: {
     addTitle: string;
@@ -103,6 +98,24 @@ export interface FirstlightDict {
     blurLabel: string;
     opacityLabel: string;
     widgetsSection: string;
+    searchSection: string;
+    displayEffectsSection: string;
+    backupSection: string;
+    widgetFixedBadge: string;
+    widgetLinksCount: (count: number) => string;
+    widgetDragHint: string;
+    widgetAddButton: string;
+    widgetCreateTitle: string;
+    widgetEditTitle: string;
+    widgetNamePlaceholder: string;
+    widgetLinkNamePlaceholder: string;
+    widgetLinkDescPlaceholder: string;
+    widgetLinkUrlPlaceholder: string;
+    widgetAddLink: string;
+    widgetMaxVisibleToast: (max: number) => string;
+    widgetCreatedToast: (title: string) => string;
+    widgetUpdatedToast: string;
+    widgetDeletedToast: string;
     widgetLabels: {
       tilt: string;
       solar: string;
@@ -280,12 +293,7 @@ const VI_DICT: FirstlightDict = {
     focusClearDone: 'Dọn đã xong',
     notesTitle: 'Ghi chú nhanh',
     notesPlaceholder: 'Ý tưởng nhanh, đường dẫn hoặc ghi nhớ trong ngày...',
-    ecoTitle: 'Prism Hub',
-    ecoLinks: {
-      gitPulse: 'PR & Standup',
-      wonderlab: 'Thí nghiệm khoa học',
-      gateway: 'Quản trị tài khoản',
-    },
+    linksEmpty: 'Chưa có liên kết nào',
   },
   dock: {
     addTitle: 'Thêm lối tắt',
@@ -322,7 +330,25 @@ const VI_DICT: FirstlightDict = {
     glassSection: 'Bề mặt kính',
     blurLabel: 'Độ mờ',
     opacityLabel: 'Độ đậm nền',
-    widgetsSection: 'Tiện ích hiển thị',
+    widgetsSection: 'Tiện ích',
+    searchSection: 'Tìm kiếm & Lệnh (!)',
+    displayEffectsSection: 'Hiển thị & Hiệu ứng',
+    backupSection: 'Sao lưu & Đặt lại',
+    widgetFixedBadge: 'Cố định',
+    widgetLinksCount: (count) => `${count} mục`,
+    widgetDragHint: 'Kéo thả để sắp xếp thứ tự',
+    widgetAddButton: 'Tạo widget mới',
+    widgetCreateTitle: 'Tạo widget liên kết',
+    widgetEditTitle: 'Sửa widget',
+    widgetNamePlaceholder: 'Tên widget (vd: Công việc)',
+    widgetLinkNamePlaceholder: 'Tên liên kết',
+    widgetLinkDescPlaceholder: 'Mô tả ngắn (tùy chọn)',
+    widgetLinkUrlPlaceholder: 'URL (vd: notion.so)',
+    widgetAddLink: 'Thêm mục',
+    widgetMaxVisibleToast: (max) => `Tối đa hiển thị ${max} tiện ích cùng lúc`,
+    widgetCreatedToast: (title) => `Đã tạo "${title}"`,
+    widgetUpdatedToast: 'Đã cập nhật tiện ích',
+    widgetDeletedToast: 'Đã xóa tiện ích',
     widgetLabels: {
       tilt: 'Nghiêng kính 3D',
       solar: 'Vòng cung mặt trời',
@@ -498,12 +524,7 @@ const EN_DICT: FirstlightDict = {
     focusClearDone: 'Clear done',
     notesTitle: 'Quick Notes',
     notesPlaceholder: 'Quick ideas, links, or reminders...',
-    ecoTitle: 'Prism Hub',
-    ecoLinks: {
-      gitPulse: 'PR & Standup',
-      wonderlab: 'Interactive Science Lab',
-      gateway: 'Account & IAM',
-    },
+    linksEmpty: 'No links yet',
   },
   dock: {
     addTitle: 'Add shortcut',
@@ -541,6 +562,24 @@ const EN_DICT: FirstlightDict = {
     blurLabel: 'Blur',
     opacityLabel: 'Opacity',
     widgetsSection: 'Widgets',
+    searchSection: 'Search & Bangs (!)',
+    displayEffectsSection: 'Display & Effects',
+    backupSection: 'Backup & Reset',
+    widgetFixedBadge: 'Built-in',
+    widgetLinksCount: (count) => `${count} links`,
+    widgetDragHint: 'Drag to reorder widgets',
+    widgetAddButton: 'New widget',
+    widgetCreateTitle: 'Create link widget',
+    widgetEditTitle: 'Edit widget',
+    widgetNamePlaceholder: 'Widget name (e.g. Work)',
+    widgetLinkNamePlaceholder: 'Link name',
+    widgetLinkDescPlaceholder: 'Short note (optional)',
+    widgetLinkUrlPlaceholder: 'URL (e.g. notion.so)',
+    widgetAddLink: 'Add link',
+    widgetMaxVisibleToast: (max) => `Up to ${max} widgets can be shown at once`,
+    widgetCreatedToast: (title) => `Created "${title}"`,
+    widgetUpdatedToast: 'Widget updated',
+    widgetDeletedToast: 'Widget removed',
     widgetLabels: {
       tilt: '3D card tilt',
       solar: 'Solar arc',

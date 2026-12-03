@@ -14,8 +14,11 @@ import {
   createDefaultSnapshot,
   DEFAULT_QUICK_BANGS,
   FX_ORDER,
+  MAX_TOTAL_WIDGETS,
+  MAX_VISIBLE_WIDGETS,
   MOOD_ORDER,
   resolveCircadianMood,
+  resolveWidgetItems,
 } from '@/lib/defaults';
 import { getDict } from '@/lib/i18n';
 import {
@@ -32,6 +35,7 @@ import {
 import type {
   BookmarkItem,
   ClockFormat,
+  DashboardWidgetItem,
   FxPresetId,
   LocaleCode,
   MoodId,
@@ -41,6 +45,7 @@ import type {
   StartpageSnapshot,
   WeatherData,
   WeatherLocation,
+  WidgetLinkItem,
 } from '@/lib/types';
 import { AccountDrawer } from './AccountDrawer';
 import { AmbientWidgetsGrid } from './AmbientWidgetsGrid';
@@ -127,6 +132,10 @@ function FirstlightShell() {
         ? snapshot.widgetVisibility.customBangs
         : DEFAULT_QUICK_BANGS,
     [snapshot.widgetVisibility.customBangs],
+  );
+  const widgetItems: DashboardWidgetItem[] = useMemo(
+    () => resolveWidgetItems(snapshot.widgetVisibility),
+    [snapshot.widgetVisibility],
   );
 
   const showToast = useCallback((message: string) => {
@@ -653,6 +662,92 @@ function FirstlightShell() {
     showToast(dict.toasts.bangReset);
   };
 
+  const commitWidgetItems = useCallback(
+    (updater: (prev: DashboardWidgetItem[]) => DashboardWidgetItem[]) => {
+      commitSnapshot((prev) => {
+        const current = resolveWidgetItems(prev.widgetVisibility);
+        const nextItems = updater(current).slice(0, MAX_TOTAL_WIDGETS);
+        const focusItem = nextItems.find((w) => w.type === 'focus');
+        const notesItem = nextItems.find((w) => w.type === 'notes');
+        const hasVisibleLinks = nextItems.some((w) => w.type === 'links' && w.visible);
+        return {
+          ...prev,
+          widgetVisibility: {
+            ...prev.widgetVisibility,
+            focus: focusItem ? focusItem.visible : prev.widgetVisibility.focus,
+            notes: notesItem ? notesItem.visible : prev.widgetVisibility.notes,
+            eco: hasVisibleLinks,
+            widgetItems: nextItems,
+          },
+        };
+      });
+    },
+    [commitSnapshot],
+  );
+
+  const handleToggleWidgetItem = (widgetId: string) => {
+    const target = widgetItems.find((w) => w.id === widgetId);
+    if (!target) return;
+    if (!target.visible) {
+      const visibleCount = widgetItems.filter((w) => w.visible).length;
+      if (visibleCount >= MAX_VISIBLE_WIDGETS) {
+        showToast(dict.customize.widgetMaxVisibleToast(MAX_VISIBLE_WIDGETS));
+        return;
+      }
+    }
+    commitWidgetItems((prev) =>
+      prev.map((w) => (w.id === widgetId ? { ...w, visible: !w.visible } : w)),
+    );
+  };
+
+  const handleReorderWidgets = (fromIndex: number, toIndex: number) => {
+    commitWidgetItems((prev) => {
+      if (
+        fromIndex < 0 ||
+        toIndex < 0 ||
+        fromIndex >= prev.length ||
+        toIndex >= prev.length ||
+        fromIndex === toIndex
+      ) {
+        return prev;
+      }
+      const next = [...prev];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+      return next;
+    });
+  };
+
+  const handleCreateLinkWidget = (title: string, items: WidgetLinkItem[]) => {
+    const visibleCount = widgetItems.filter((w) => w.visible).length;
+    const canShow = visibleCount < MAX_VISIBLE_WIDGETS;
+    const created: DashboardWidgetItem = {
+      id: `links-${Date.now()}`,
+      type: 'links',
+      visible: canShow,
+      title,
+      items,
+    };
+    commitWidgetItems((prev) => [...prev, created]);
+    if (!canShow) {
+      showToast(dict.customize.widgetMaxVisibleToast(MAX_VISIBLE_WIDGETS));
+    } else {
+      showToast(dict.customize.widgetCreatedToast(title));
+    }
+  };
+
+  const handleUpdateLinkWidget = (widgetId: string, title: string, items: WidgetLinkItem[]) => {
+    commitWidgetItems((prev) =>
+      prev.map((w) => (w.id === widgetId && w.type === 'links' ? { ...w, title, items } : w)),
+    );
+    showToast(dict.customize.widgetUpdatedToast);
+  };
+
+  const handleDeleteLinkWidget = (widgetId: string) => {
+    commitWidgetItems((prev) => prev.filter((w) => w.id !== widgetId || w.type !== 'links'));
+    showToast(dict.customize.widgetDeletedToast);
+  };
+
   const handleExportJson = () => {
     const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -814,7 +909,8 @@ function FirstlightShell() {
           />
 
           <AmbientWidgetsGrid
-            visibility={snapshot.widgetVisibility}
+            widgets={widgetItems}
+            enableTilt={snapshot.widgetVisibility.tilt}
             motionPaused={snapshot.motionPaused}
             openInNewTab={openInNewTab}
             tasks={primarySpace.focusTasks}
@@ -859,6 +955,7 @@ function FirstlightShell() {
       <CustomizeDrawer
         open={drawerOpen}
         snapshot={snapshot}
+        widgets={widgetItems}
         locale={locale}
         dict={dict}
         locatingGps={locatingGps}
@@ -909,7 +1006,7 @@ function FirstlightShell() {
         onChangeSurfaceOpacity={(val) =>
           commitSnapshot((prev) => ({ ...prev, surfaceOpacity: val }))
         }
-        onToggleWidget={(key) =>
+        onToggleDisplayOption={(key) =>
           commitSnapshot((prev) => ({
             ...prev,
             widgetVisibility: {
@@ -918,6 +1015,11 @@ function FirstlightShell() {
             },
           }))
         }
+        onToggleWidgetItem={handleToggleWidgetItem}
+        onReorderWidgets={handleReorderWidgets}
+        onCreateLinkWidget={handleCreateLinkWidget}
+        onUpdateLinkWidget={handleUpdateLinkWidget}
+        onDeleteLinkWidget={handleDeleteLinkWidget}
         onToggleQuickBangs={() =>
           commitSnapshot((prev) => ({
             ...prev,
