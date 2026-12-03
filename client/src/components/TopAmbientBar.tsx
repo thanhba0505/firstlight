@@ -138,7 +138,7 @@ export function TopAmbientBar({
         >
           <span className="flex -space-x-1">
             <span className="w-2.5 h-2.5 rounded-full bg-amber-400 border border-slate-900" />
-            <span className="w-2.5 h-2.5 rounded-full bg-stone-100 border border-slate-400" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[#c8d3c9] border border-emerald-900/40" />
             <span className="w-2.5 h-2.5 rounded-full bg-orange-400 border border-slate-900" />
             <span className="w-2.5 h-2.5 rounded-full bg-sky-300 border border-slate-900" />
           </span>
