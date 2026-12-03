@@ -81,6 +81,11 @@ export class WidgetVisibilityDto {
   @IsBoolean()
   showQuickBangs?: boolean;
 
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsBoolean()
+  openInNewTab?: boolean;
+
   @ApiProperty({ required: false, type: WeatherLocationDto, nullable: true })
   @IsOptional()
   @ValidateNested()

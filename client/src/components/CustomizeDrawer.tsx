@@ -45,6 +45,7 @@ interface CustomizeDrawerProps {
   onChangeSurfaceOpacity: (value: number) => void;
   onToggleWidget: (key: BooleanWidgetKey) => void;
   onToggleQuickBangs: () => void;
+  onToggleOpenInNewTab: () => void;
   onAddCustomBang: (bang: SearchBangItem) => void;
   onRemoveCustomBang: (code: string) => void;
   onResetCustomBangs: () => void;
@@ -74,6 +75,7 @@ export function CustomizeDrawer({
   onChangeSurfaceOpacity,
   onToggleWidget,
   onToggleQuickBangs,
+  onToggleOpenInNewTab,
   onAddCustomBang,
   onRemoveCustomBang,
   onResetCustomBangs,
@@ -91,6 +93,7 @@ export function CustomizeDrawer({
   const clockFormat: ClockFormat = snapshot.widgetVisibility.clockFormat ?? '24h';
   const showSeconds = Boolean(snapshot.widgetVisibility.showSeconds);
   const showQuickBangs = snapshot.widgetVisibility.showQuickBangs !== false;
+  const openInNewTab = Boolean(snapshot.widgetVisibility.openInNewTab);
   const activeLocation = snapshot.widgetVisibility.weatherLocation ?? null;
   const activeBangs =
     snapshot.widgetVisibility.customBangs && snapshot.widgetVisibility.customBangs.length > 0
@@ -531,6 +534,29 @@ export function CustomizeDrawer({
               <span
                 className="w-3.5 h-3.5 rounded-full block"
                 style={{ background: showQuickBangs ? 'var(--fl-on-accent)' : '#cbd5e1' }}
+              />
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleOpenInNewTab}
+            className="flex items-center justify-between py-1 text-xs cursor-pointer"
+          >
+            <span style={{ color: openInNewTab ? 'var(--fl-text-pri)' : 'var(--fl-text-sec)' }}>
+              {dict.customize.widgetLabels.openInNewTab}
+            </span>
+            <span
+              className="w-10 h-5 rounded-full p-0.5 flex items-center transition-all border"
+              style={{
+                background: openInNewTab ? 'var(--fl-accent)' : 'var(--fl-pill-hover)',
+                justifyContent: openInNewTab ? 'flex-end' : 'flex-start',
+                borderColor: openInNewTab ? 'transparent' : 'var(--fl-border)',
+              }}
+            >
+              <span
+                className="w-3.5 h-3.5 rounded-full block"
+                style={{ background: openInNewTab ? 'var(--fl-on-accent)' : '#cbd5e1' }}
               />
             </span>
           </button>

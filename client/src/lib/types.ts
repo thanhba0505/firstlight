@@ -28,6 +28,7 @@ export interface WidgetVisibility {
   clockFormat?: ClockFormat;
   showSeconds?: boolean;
   showQuickBangs?: boolean;
+  openInNewTab?: boolean;
   weatherLocation?: WeatherLocation | null;
   customBangs?: SearchBangItem[];
 }

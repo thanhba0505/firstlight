@@ -112,6 +112,7 @@ export function normalizeWidgetVisibility(input: unknown): WidgetVisibility {
   const showSeconds = typeof record.showSeconds === 'boolean' ? record.showSeconds : undefined;
   const showQuickBangs =
     typeof record.showQuickBangs === 'boolean' ? record.showQuickBangs : undefined;
+  const openInNewTab = typeof record.openInNewTab === 'boolean' ? record.openInNewTab : undefined;
   const weatherLocation = sanitizeWeatherLocation(record.weatherLocation);
   const customBangs = sanitizeCustomBangs(record.customBangs);
 
@@ -132,6 +133,7 @@ export function normalizeWidgetVisibility(input: unknown): WidgetVisibility {
   if (clockFormat !== undefined) normalized.clockFormat = clockFormat;
   if (showSeconds !== undefined) normalized.showSeconds = showSeconds;
   if (showQuickBangs !== undefined) normalized.showQuickBangs = showQuickBangs;
+  if (openInNewTab !== undefined) normalized.openInNewTab = openInNewTab;
   if (weatherLocation !== undefined) normalized.weatherLocation = weatherLocation;
   if (customBangs !== undefined) normalized.customBangs = customBangs;
 
