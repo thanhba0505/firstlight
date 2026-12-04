@@ -416,9 +416,9 @@ export function FloatingDock({
           <button
             type="button"
             onClick={openAddForm}
-            className="w-12 h-12 rounded-2xl flex items-center justify-center border border-dashed cursor-pointer transition-all hover:border-[var(--fl-accent-ring)]"
+            className="w-12 h-12 rounded-2xl flex items-center justify-center border cursor-pointer transition-all hover:border-[var(--fl-accent-ring)]"
             style={{
-              background: 'transparent',
+              background: 'var(--fl-solid)',
               borderColor: 'var(--fl-border)',
               color: 'var(--fl-text-sec)',
             }}

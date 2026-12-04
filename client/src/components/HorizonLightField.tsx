@@ -77,7 +77,7 @@ const FX_PALETTES: Record<MoodId, FxPalette> = {
 };
 
 const FLOATING_ARTIFACTS = [
-  { id: 'a1', left: '9%', top: '20%', depthX: -34, depthY: -26, anim: 'fl-float-a', glyph: '⌘K' },
+  { id: 'a1', left: '9%', top: '20%', depthX: -34, depthY: -26, anim: 'fl-float-a', glyph: 'F' },
   { id: 'a2', left: '84%', top: '18%', depthX: 38, depthY: -22, anim: 'fl-float-b', glyph: '✦' },
   { id: 'a3', left: '12%', top: '74%', depthX: -28, depthY: 32, anim: 'fl-float-c', glyph: '!gh' },
   { id: 'a4', left: '82%', top: '72%', depthX: 32, depthY: 28, anim: 'fl-float-a', glyph: 'Dawn' },

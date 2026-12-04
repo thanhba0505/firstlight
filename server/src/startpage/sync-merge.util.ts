@@ -1,12 +1,15 @@
 import { DEFAULT_WIDGET_VISIBILITY, createDefaultWorkspaces } from './startpage-defaults';
 import {
   ClockFormat,
+  DashboardWidgetItem,
+  DashboardWidgetType,
   FxPresetId,
   LocaleCode,
   MoodId,
   SearchBangItem,
   SearchEngineName,
   WeatherLocation,
+  WidgetLinkItem,
   WidgetVisibility,
   WorkspaceSnapshot,
 } from './startpage.types';
@@ -14,6 +17,8 @@ import {
 const VALID_MOODS = new Set<MoodId>(['dawn', 'daylight', 'dusk', 'midnight']);
 const VALID_FX_PRESETS = new Set<FxPresetId>(['rays', 'firefly', 'constellation', 'aurora']);
 const VALID_ENGINES = new Set<SearchEngineName>(['Google', 'Perplexity', 'GitHub', 'DuckDuckGo']);
+const VALID_WIDGET_TYPES = new Set<DashboardWidgetType>(['focus', 'notes', 'links']);
+const MAX_VISIBLE_WIDGETS = 10;
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 export function clampNumber(value: number, min: number, max: number): number {
@@ -99,6 +104,76 @@ function sanitizeCustomBangs(raw: unknown): SearchBangItem[] | undefined {
   return result;
 }
 
+function sanitizeWidgetLinkItems(raw: unknown): WidgetLinkItem[] {
+  if (!Array.isArray(raw)) return [];
+  const seenIds = new Set<string>();
+  const items: WidgetLinkItem[] = [];
+
+  for (const [idx, entry] of raw.slice(0, 20).entries()) {
+    if (typeof entry !== 'object' || entry === null) continue;
+    const obj = entry as Record<string, unknown>;
+    const rawId = typeof obj.id === 'string' ? obj.id.trim().slice(0, 64) : '';
+    const id = rawId && !seenIds.has(rawId) ? rawId : `link-${idx}`;
+    seenIds.add(id);
+
+    const name = typeof obj.name === 'string' ? obj.name.trim().slice(0, 48) : '';
+    const url = typeof obj.url === 'string' ? sanitizeSafeUrl(obj.url) : '';
+    if (!name || !url) continue;
+
+    const desc = typeof obj.desc === 'string' ? obj.desc.trim().slice(0, 96) : '';
+    const accentHex =
+      typeof obj.accentHex === 'string' ? sanitizeAccentHex(obj.accentHex) : '#38bdf8';
+
+    items.push({
+      id,
+      name,
+      ...(desc ? { desc } : {}),
+      url,
+      accentHex,
+    });
+  }
+
+  return items;
+}
+
+function sanitizeWidgetItems(raw: unknown): DashboardWidgetItem[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const seenIds = new Set<string>();
+  const result: DashboardWidgetItem[] = [];
+  let visibleCount = 0;
+
+  for (const [idx, entry] of raw.slice(0, 20).entries()) {
+    if (typeof entry !== 'object' || entry === null) continue;
+    const obj = entry as Record<string, unknown>;
+    const type = obj.type as DashboardWidgetType;
+    if (!VALID_WIDGET_TYPES.has(type)) continue;
+
+    const rawId = typeof obj.id === 'string' ? obj.id.trim().slice(0, 64) : '';
+    const id = type === 'focus' || type === 'notes' ? type : rawId || `widget-${idx}`;
+    if (seenIds.has(id)) continue;
+    seenIds.add(id);
+
+    const requestedVisible = Boolean(obj.visible);
+    const visible = requestedVisible && visibleCount < MAX_VISIBLE_WIDGETS;
+    if (visible) visibleCount += 1;
+
+    if (type === 'links') {
+      const title = typeof obj.title === 'string' ? obj.title.trim().slice(0, 48) : 'Links';
+      result.push({
+        id,
+        type,
+        visible,
+        title: title || 'Links',
+        items: sanitizeWidgetLinkItems(obj.items),
+      });
+    } else {
+      result.push({ id, type, visible });
+    }
+  }
+
+  return result;
+}
+
 export function normalizeWidgetVisibility(input: unknown): WidgetVisibility {
   if (typeof input !== 'object' || input === null) {
     return { ...DEFAULT_WIDGET_VISIBILITY };
@@ -115,6 +190,7 @@ export function normalizeWidgetVisibility(input: unknown): WidgetVisibility {
   const openInNewTab = typeof record.openInNewTab === 'boolean' ? record.openInNewTab : undefined;
   const weatherLocation = sanitizeWeatherLocation(record.weatherLocation);
   const customBangs = sanitizeCustomBangs(record.customBangs);
+  const widgetItems = sanitizeWidgetItems(record.widgetItems);
 
   const normalized: WidgetVisibility = {
     solar: typeof record.solar === 'boolean' ? record.solar : DEFAULT_WIDGET_VISIBILITY.solar,
@@ -136,6 +212,7 @@ export function normalizeWidgetVisibility(input: unknown): WidgetVisibility {
   if (openInNewTab !== undefined) normalized.openInNewTab = openInNewTab;
   if (weatherLocation !== undefined) normalized.weatherLocation = weatherLocation;
   if (customBangs !== undefined) normalized.customBangs = customBangs;
+  if (widgetItems !== undefined) normalized.widgetItems = widgetItems;
 
   return normalized;
 }

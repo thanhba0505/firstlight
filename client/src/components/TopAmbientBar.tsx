@@ -8,6 +8,7 @@ import type { FxPresetId, LocaleCode, MoodId, SessionUser, WeatherData } from '@
 
 interface TopAmbientBarProps {
   mood: MoodId;
+  autoCircadian: boolean;
   fxPreset: FxPresetId;
   motionPaused: boolean;
   showWeather: boolean;
@@ -28,6 +29,7 @@ interface TopAmbientBarProps {
 
 export function TopAmbientBar({
   mood,
+  autoCircadian,
   fxPreset,
   motionPaused,
   showWeather,
@@ -52,12 +54,7 @@ export function TopAmbientBar({
   return (
     <header className="relative z-20 w-full flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-4">
-        <button
-          type="button"
-          onClick={onCycleMood}
-          className="flex items-center gap-2 text-left cursor-pointer"
-          title={dict.topBar.cycleMoodTitle}
-        >
+        <div className="flex items-center gap-2 select-none">
           <svg
             width="20"
             height="20"
@@ -78,7 +75,7 @@ export function TopAmbientBar({
           >
             Firstlight
           </span>
-        </button>
+        </div>
 
         {showWeather ? (
           <button
@@ -150,11 +147,13 @@ export function TopAmbientBar({
         <button
           type="button"
           onClick={onCycleMood}
-          className="fl-glass-subtle rounded-full px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition"
+          className="fl-glass-subtle rounded-full px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition whitespace-nowrap"
           title={dict.topBar.cycleMoodTitle}
         >
           <span className="w-2 h-2 rounded-full" style={{ background: 'var(--fl-accent)' }} />
-          <span style={{ color: 'var(--fl-text-pri)' }}>{dict.moods[mood].label}</span>
+          <span style={{ color: 'var(--fl-text-pri)' }}>
+            {autoCircadian ? 'Auto' : dict.moods[mood].label}
+          </span>
           <span className="mono hidden md:inline" style={{ color: 'var(--fl-text-muted)' }}>
             T
           </span>
@@ -165,8 +164,8 @@ export function TopAmbientBar({
           onClick={onToggleLocale}
           className="fl-glass-subtle rounded-full px-2.5 py-1.5 mono text-xs font-medium cursor-pointer hover:opacity-90 transition uppercase"
           style={{ color: 'var(--fl-text-pri)' }}
-          title={dict.palette.actionLanguage}
-          aria-label={dict.palette.actionLanguage}
+          title={dict.topBar.toggleLanguageTitle}
+          aria-label={dict.topBar.toggleLanguageTitle}
         >
           {locale}
         </button>

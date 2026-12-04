@@ -1,4 +1,5 @@
 import type {
+  DashboardWidgetItem,
   FxPresetId,
   MoodId,
   SearchBangItem,
@@ -8,6 +9,18 @@ import type {
   WidgetVisibility,
   WorkspaceItem,
 } from './types';
+
+export const MAX_VISIBLE_WIDGETS = 10;
+export const MAX_TOTAL_WIDGETS = 20;
+
+export const WIDGET_ACCENT_SWATCHES = [
+  '#38bdf8',
+  '#34d399',
+  '#fbbf24',
+  '#fb7185',
+  '#a78bfa',
+  '#f97316',
+];
 
 export interface MoodMeta {
   id: MoodId;
@@ -169,11 +182,91 @@ export function resolveCircadianMood(date: Date = new Date()): MoodId {
   return 'midnight';
 }
 
-export function createDefaultWorkspaces(): WorkspaceItem[] {
+export function createDefaultPrismHubWidget(visible = true): DashboardWidgetItem {
+  const gitpulseUrl = process.env.NEXT_PUBLIC_GITPULSE_URL ?? 'http://localhost:6100';
   const wonderlabUrl = process.env.NEXT_PUBLIC_WONDERLAB_URL ?? 'http://localhost:4100';
   const gatewayUrl = process.env.NEXT_PUBLIC_GATEWAY_URL ?? 'http://localhost:5100';
-  const gitpulseUrl = process.env.NEXT_PUBLIC_GITPULSE_URL ?? 'http://localhost:6100';
 
+  return {
+    id: 'prism-hub',
+    type: 'links',
+    visible,
+    title: 'Prism Hub',
+    items: [
+      {
+        id: 'prism-git-pulse',
+        name: 'Git Pulse',
+        desc: 'PR & Standup',
+        url: gitpulseUrl,
+        accentHex: '#38bdf8',
+      },
+      {
+        id: 'prism-wonderlab',
+        name: 'Wonderlab',
+        desc: 'Interactive Science Lab',
+        url: wonderlabUrl,
+        accentHex: '#34d399',
+      },
+      {
+        id: 'prism-gateway',
+        name: 'Central Gateway',
+        desc: 'Account & IAM',
+        url: gatewayUrl,
+        accentHex: '#fbbf24',
+      },
+    ],
+  };
+}
+
+export function createDefaultWidgetItems(visibility?: {
+  focus?: boolean;
+  notes?: boolean;
+  eco?: boolean;
+}): DashboardWidgetItem[] {
+  return [
+    { id: 'focus', type: 'focus', visible: visibility?.focus ?? true },
+    { id: 'notes', type: 'notes', visible: visibility?.notes ?? true },
+    createDefaultPrismHubWidget(visibility?.eco ?? true),
+  ];
+}
+
+export function resolveWidgetItems(visibility: WidgetVisibility): DashboardWidgetItem[] {
+  const raw = visibility.widgetItems;
+  if (!Array.isArray(raw) || raw.length === 0) {
+    return createDefaultWidgetItems(visibility);
+  }
+
+  const result: DashboardWidgetItem[] = [];
+  const seenIds = new Set<string>();
+  let visibleCount = 0;
+
+  for (const item of raw.slice(0, MAX_TOTAL_WIDGETS)) {
+    if (!item || typeof item.id !== 'string' || seenIds.has(item.id)) continue;
+    seenIds.add(item.id);
+    const visible = Boolean(item.visible) && visibleCount < MAX_VISIBLE_WIDGETS;
+    if (visible) visibleCount += 1;
+    result.push({
+      ...item,
+      visible,
+      items: item.type === 'links' ? (item.items ?? []) : undefined,
+    });
+  }
+
+  if (!seenIds.has('focus')) {
+    const visible = Boolean(visibility.focus) && visibleCount < MAX_VISIBLE_WIDGETS;
+    if (visible) visibleCount += 1;
+    result.unshift({ id: 'focus', type: 'focus', visible });
+  }
+  if (!seenIds.has('notes')) {
+    const visible = Boolean(visibility.notes) && visibleCount < MAX_VISIBLE_WIDGETS;
+    if (visible) visibleCount += 1;
+    result.splice(1, 0, { id: 'notes', type: 'notes', visible });
+  }
+
+  return result;
+}
+
+export function createDefaultWorkspaces(): WorkspaceItem[] {
   return [
     {
       slug: 'main',
@@ -181,59 +274,59 @@ export function createDefaultWorkspaces(): WorkspaceItem[] {
       sortOrder: 0,
       bookmarks: [
         {
-          id: 'gh',
-          label: 'GitHub',
-          glyph: 'GH',
-          url: 'https://github.com',
-          accentHex: '#f8fafc',
+          id: 'gg',
+          label: 'Google',
+          glyph: 'GG',
+          url: 'https://www.google.com',
+          accentHex: '#38bdf8',
           sortOrder: 0,
         },
         {
-          id: 'gp',
-          label: 'Git Pulse',
-          glyph: 'GP',
-          url: gitpulseUrl,
-          accentHex: '#38bdf8',
+          id: 'yt',
+          label: 'YouTube',
+          glyph: 'YT',
+          url: 'https://www.youtube.com',
+          accentHex: '#fb7185',
           sortOrder: 1,
-        },
-        {
-          id: 'wl',
-          label: 'Wonderlab',
-          glyph: 'WL',
-          url: wonderlabUrl,
-          accentHex: '#34d399',
-          sortOrder: 2,
-        },
-        {
-          id: 'gw',
-          label: 'Gateway',
-          glyph: 'GW',
-          url: gatewayUrl,
-          accentHex: '#fbbf24',
-          sortOrder: 3,
-        },
-        {
-          id: 'vc',
-          label: 'Vercel',
-          glyph: '▲',
-          url: 'https://vercel.com',
-          accentHex: '#cbd5e1',
-          sortOrder: 4,
-        },
-        {
-          id: 'fg',
-          label: 'Figma',
-          glyph: 'FG',
-          url: 'https://figma.com',
-          accentHex: '#f472b6',
-          sortOrder: 5,
         },
         {
           id: 'gm',
           label: 'Gmail',
           glyph: 'GM',
           url: 'https://mail.google.com',
-          accentHex: '#fb7185',
+          accentHex: '#f97316',
+          sortOrder: 2,
+        },
+        {
+          id: 'ol',
+          label: 'Outlook',
+          glyph: 'OL',
+          url: 'https://outlook.live.com',
+          accentHex: '#60a5fa',
+          sortOrder: 3,
+        },
+        {
+          id: 'map',
+          label: 'Google Maps',
+          glyph: 'MAP',
+          url: 'https://maps.google.com',
+          accentHex: '#34d399',
+          sortOrder: 4,
+        },
+        {
+          id: 'gd',
+          label: 'Google Dịch',
+          glyph: 'GD',
+          url: 'https://translate.google.com',
+          accentHex: '#a78bfa',
+          sortOrder: 5,
+        },
+        {
+          id: 'gh',
+          label: 'GitHub',
+          glyph: 'GH',
+          url: 'https://github.com',
+          accentHex: '#f8fafc',
           sortOrder: 6,
         },
       ],
@@ -264,8 +357,7 @@ export function createDefaultSnapshot(): StartpageSnapshot {
     surfaceOpacity: 72,
     searchEngine: 'Google',
     activeWorkspaceSlug: 'main',
-    scratchpad:
-      '• Phím tắt: / tìm kiếm · ⌘K bảng lệnh · T đổi nhịp sáng · E đổi hiệu ứng · ⌘, tùy biến',
+    scratchpad: '• Phím tắt: F tìm kiếm · T đổi giao diện · E đổi hiệu ứng · ⌘, tùy biến',
     widgetVisibility: { ...DEFAULT_WIDGET_VISIBILITY },
     workspaces: createDefaultWorkspaces(),
     updatedAt: new Date().toISOString(),

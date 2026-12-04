@@ -14,8 +14,11 @@ import {
   createDefaultSnapshot,
   DEFAULT_QUICK_BANGS,
   FX_ORDER,
+  MAX_TOTAL_WIDGETS,
+  MAX_VISIBLE_WIDGETS,
   MOOD_ORDER,
   resolveCircadianMood,
+  resolveWidgetItems,
 } from '@/lib/defaults';
 import { getDict } from '@/lib/i18n';
 import {
@@ -32,6 +35,7 @@ import {
 import type {
   BookmarkItem,
   ClockFormat,
+  DashboardWidgetItem,
   FxPresetId,
   LocaleCode,
   MoodId,
@@ -41,10 +45,10 @@ import type {
   StartpageSnapshot,
   WeatherData,
   WeatherLocation,
+  WidgetLinkItem,
 } from '@/lib/types';
 import { AccountDrawer } from './AccountDrawer';
 import { AmbientWidgetsGrid } from './AmbientWidgetsGrid';
-import { CommandPalette } from './CommandPalette';
 import { CustomizeDrawer } from './CustomizeDrawer';
 import { FloatingDock } from './FloatingDock';
 import { HorizonLightField } from './HorizonLightField';
@@ -86,7 +90,6 @@ function FirstlightShell() {
   const [activeBang, setActiveBang] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const [paletteOpen, setPaletteOpen] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [locatingGps, setLocatingGps] = useState(false);
   const [user, setUser] = useState<SessionUser | null>(() => loadCachedUser());
@@ -110,6 +113,8 @@ function FirstlightShell() {
   const toastTimerRef = useRef<number | null>(null);
   const syncTimerRef = useRef<number | null>(null);
   const userRef = useRef<SessionUser | null>(null);
+  const snapshotRef = useRef<StartpageSnapshot>(snapshot);
+  snapshotRef.current = snapshot;
 
   const locale: LocaleCode = snapshot.widgetVisibility.locale === 'en' ? 'en' : 'vi';
   const dict = useMemo(() => getDict(locale), [locale]);
@@ -127,6 +132,10 @@ function FirstlightShell() {
         ? snapshot.widgetVisibility.customBangs
         : DEFAULT_QUICK_BANGS,
     [snapshot.widgetVisibility.customBangs],
+  );
+  const widgetItems: DashboardWidgetItem[] = useMemo(
+    () => resolveWidgetItems(snapshot.widgetVisibility),
+    [snapshot.widgetVisibility],
   );
 
   const showToast = useCallback((message: string) => {
@@ -215,43 +224,44 @@ function FirstlightShell() {
   }, [snapshot.mood, snapshot.blurPx, snapshot.surfaceOpacity, locale]);
 
   const commitSnapshot = useCallback((updater: (prev: StartpageSnapshot) => StartpageSnapshot) => {
-    setSnapshot((prev) => {
-      const next: StartpageSnapshot = {
-        ...updater(prev),
-        updatedAt: new Date().toISOString(),
-      };
-      saveLocalSnapshot(next);
+    const next: StartpageSnapshot = {
+      ...updater(snapshotRef.current),
+      updatedAt: new Date().toISOString(),
+    };
+    snapshotRef.current = next;
+    setSnapshot(next);
+    saveLocalSnapshot(next);
 
-      const activeUser = userRef.current;
-      if (activeUser) {
-        setSyncStatus('syncing');
-        if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
-        syncTimerRef.current = window.setTimeout(() => {
-          void syncCloudStartpage(next).then((saved) => {
-            if (saved) {
-              const nowIso = new Date().toISOString();
-              // Keep local revision aligned with server so background revision check stays accurate
-              setSnapshot((current) => {
-                const updated = { ...current, revision: saved.revision };
-                saveLocalSnapshot(updated);
-                return updated;
-              });
-              saveCacheMeta({ userId: activeUser.id, lastSyncedAt: nowIso });
-              setLastSyncedAt(nowIso);
-              setSyncStatus('synced');
-            }
-          });
-        }, 600);
-      }
+    const activeUser = userRef.current;
+    if (!activeUser) return;
 
-      return next;
-    });
+    setSyncStatus('syncing');
+    if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = window.setTimeout(() => {
+      void syncCloudStartpage(next).then((saved) => {
+        if (!saved) {
+          setSyncStatus('local');
+          return;
+        }
+        const nowIso = new Date().toISOString();
+        // Keep local revision aligned with server so background revision check stays accurate
+        setSnapshot((current) => {
+          const updated = { ...current, revision: saved.revision };
+          snapshotRef.current = updated;
+          saveLocalSnapshot(updated);
+          return updated;
+        });
+        saveCacheMeta({ userId: activeUser.id, lastSyncedAt: nowIso });
+        setLastSyncedAt(nowIso);
+        setSyncStatus('synced');
+      });
+    }, 600);
   }, []);
 
   const applyMoodWithReveal = useCallback(
-    (nextMood: MoodId, event?: ReactMouseEvent<HTMLButtonElement>) => {
+    (nextMood: MoodId, event?: ReactMouseEvent<HTMLButtonElement>, autoCircadian = false) => {
       const update = () => {
-        commitSnapshot((prev) => ({ ...prev, mood: nextMood, autoCircadian: false }));
+        commitSnapshot((prev) => ({ ...prev, mood: nextMood, autoCircadian }));
       };
 
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -281,12 +291,26 @@ function FirstlightShell() {
 
   const handleCycleMood = useCallback(
     (event?: ReactMouseEvent<HTMLButtonElement>) => {
+      if (snapshot.autoCircadian) {
+        const first = MOOD_ORDER[0];
+        applyMoodWithReveal(first, event, false);
+        showToast(dictRef.current.toasts.moodChanged(dictRef.current.moods[first].label));
+        return;
+      }
       const idx = MOOD_ORDER.indexOf(snapshot.mood);
-      const next = MOOD_ORDER[(idx + 1) % MOOD_ORDER.length];
-      applyMoodWithReveal(next, event);
+      if (idx === MOOD_ORDER.length - 1) {
+        const resolved = resolveCircadianMood();
+        applyMoodWithReveal(resolved, event, true);
+        showToast(
+          dictRef.current.toasts.moodChanged(`Auto (${dictRef.current.moods[resolved].label})`),
+        );
+        return;
+      }
+      const next = MOOD_ORDER[idx + 1];
+      applyMoodWithReveal(next, event, false);
       showToast(dictRef.current.toasts.moodChanged(dictRef.current.moods[next].label));
     },
-    [snapshot.mood, applyMoodWithReveal, showToast],
+    [snapshot.autoCircadian, snapshot.mood, applyMoodWithReveal, showToast],
   );
 
   const handleCycleFxPreset = useCallback(() => {
@@ -334,24 +358,18 @@ function FirstlightShell() {
         activeEl?.tagName === 'SELECT' ||
         Boolean(activeEl?.isContentEditable);
 
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setPaletteOpen((prev) => !prev);
-        return;
-      }
       if ((e.metaKey || e.ctrlKey) && e.key === ',') {
         e.preventDefault();
         setDrawerOpen((prev) => !prev);
         return;
       }
       if (e.key === 'Escape') {
-        setPaletteOpen(false);
         setDrawerOpen(false);
         setAccountOpen(false);
         setGalleryOpen(false);
         return;
       }
-      if (editing || paletteOpen || galleryOpen || drawerOpen || accountOpen) return;
+      if (editing || galleryOpen || drawerOpen || accountOpen) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
       const lower = e.key.toLowerCase();
@@ -373,7 +391,6 @@ function FirstlightShell() {
     accountOpen,
     drawerOpen,
     galleryOpen,
-    paletteOpen,
     handleCycleFxPreset,
     handleCycleMood,
     handleToggleMotion,
@@ -645,6 +662,92 @@ function FirstlightShell() {
     showToast(dict.toasts.bangReset);
   };
 
+  const commitWidgetItems = useCallback(
+    (updater: (prev: DashboardWidgetItem[]) => DashboardWidgetItem[]) => {
+      commitSnapshot((prev) => {
+        const current = resolveWidgetItems(prev.widgetVisibility);
+        const nextItems = updater(current).slice(0, MAX_TOTAL_WIDGETS);
+        const focusItem = nextItems.find((w) => w.type === 'focus');
+        const notesItem = nextItems.find((w) => w.type === 'notes');
+        const hasVisibleLinks = nextItems.some((w) => w.type === 'links' && w.visible);
+        return {
+          ...prev,
+          widgetVisibility: {
+            ...prev.widgetVisibility,
+            focus: focusItem ? focusItem.visible : prev.widgetVisibility.focus,
+            notes: notesItem ? notesItem.visible : prev.widgetVisibility.notes,
+            eco: hasVisibleLinks,
+            widgetItems: nextItems,
+          },
+        };
+      });
+    },
+    [commitSnapshot],
+  );
+
+  const handleToggleWidgetItem = (widgetId: string) => {
+    const target = widgetItems.find((w) => w.id === widgetId);
+    if (!target) return;
+    if (!target.visible) {
+      const visibleCount = widgetItems.filter((w) => w.visible).length;
+      if (visibleCount >= MAX_VISIBLE_WIDGETS) {
+        showToast(dict.customize.widgetMaxVisibleToast(MAX_VISIBLE_WIDGETS));
+        return;
+      }
+    }
+    commitWidgetItems((prev) =>
+      prev.map((w) => (w.id === widgetId ? { ...w, visible: !w.visible } : w)),
+    );
+  };
+
+  const handleReorderWidgets = (fromIndex: number, toIndex: number) => {
+    commitWidgetItems((prev) => {
+      if (
+        fromIndex < 0 ||
+        toIndex < 0 ||
+        fromIndex >= prev.length ||
+        toIndex >= prev.length ||
+        fromIndex === toIndex
+      ) {
+        return prev;
+      }
+      const next = [...prev];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+      return next;
+    });
+  };
+
+  const handleCreateLinkWidget = (title: string, items: WidgetLinkItem[]) => {
+    const visibleCount = widgetItems.filter((w) => w.visible).length;
+    const canShow = visibleCount < MAX_VISIBLE_WIDGETS;
+    const created: DashboardWidgetItem = {
+      id: `links-${Date.now()}`,
+      type: 'links',
+      visible: canShow,
+      title,
+      items,
+    };
+    commitWidgetItems((prev) => [...prev, created]);
+    if (!canShow) {
+      showToast(dict.customize.widgetMaxVisibleToast(MAX_VISIBLE_WIDGETS));
+    } else {
+      showToast(dict.customize.widgetCreatedToast(title));
+    }
+  };
+
+  const handleUpdateLinkWidget = (widgetId: string, title: string, items: WidgetLinkItem[]) => {
+    commitWidgetItems((prev) =>
+      prev.map((w) => (w.id === widgetId && w.type === 'links' ? { ...w, title, items } : w)),
+    );
+    showToast(dict.customize.widgetUpdatedToast);
+  };
+
+  const handleDeleteLinkWidget = (widgetId: string) => {
+    commitWidgetItems((prev) => prev.filter((w) => w.id !== widgetId || w.type !== 'links'));
+    showToast(dict.customize.widgetDeletedToast);
+  };
+
   const handleExportJson = () => {
     const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -759,6 +862,7 @@ function FirstlightShell() {
       <main className="fl-shell-reveal relative z-10 min-h-[100dvh] w-full flex flex-col justify-between px-5 sm:px-10 py-6 max-w-[1440px] mx-auto gap-6">
         <TopAmbientBar
           mood={snapshot.mood}
+          autoCircadian={snapshot.autoCircadian}
           fxPreset={snapshot.fxPreset}
           motionPaused={snapshot.motionPaused}
           showWeather={snapshot.widgetVisibility.weather}
@@ -801,17 +905,16 @@ function FirstlightShell() {
               commitSnapshot((prev) => ({ ...prev, searchEngine: engine }))
             }
             onChangeBang={setActiveBang}
-            onOpenPalette={() => setPaletteOpen(true)}
             onNotify={showToast}
           />
 
           <AmbientWidgetsGrid
-            visibility={snapshot.widgetVisibility}
+            widgets={widgetItems}
+            enableTilt={snapshot.widgetVisibility.tilt}
             motionPaused={snapshot.motionPaused}
             openInNewTab={openInNewTab}
             tasks={primarySpace.focusTasks}
             scratchpad={snapshot.scratchpad}
-            syncStatus={syncStatus}
             dict={dict}
             onToggleTask={handleToggleTask}
             onAddTask={handleAddTask}
@@ -852,6 +955,7 @@ function FirstlightShell() {
       <CustomizeDrawer
         open={drawerOpen}
         snapshot={snapshot}
+        widgets={widgetItems}
         locale={locale}
         dict={dict}
         locatingGps={locatingGps}
@@ -902,7 +1006,7 @@ function FirstlightShell() {
         onChangeSurfaceOpacity={(val) =>
           commitSnapshot((prev) => ({ ...prev, surfaceOpacity: val }))
         }
-        onToggleWidget={(key) =>
+        onToggleDisplayOption={(key) =>
           commitSnapshot((prev) => ({
             ...prev,
             widgetVisibility: {
@@ -911,6 +1015,11 @@ function FirstlightShell() {
             },
           }))
         }
+        onToggleWidgetItem={handleToggleWidgetItem}
+        onReorderWidgets={handleReorderWidgets}
+        onCreateLinkWidget={handleCreateLinkWidget}
+        onUpdateLinkWidget={handleUpdateLinkWidget}
+        onDeleteLinkWidget={handleDeleteLinkWidget}
         onToggleQuickBangs={() =>
           commitSnapshot((prev) => ({
             ...prev,
@@ -940,26 +1049,6 @@ function FirstlightShell() {
         }}
       />
 
-      <CommandPalette
-        open={paletteOpen}
-        bookmarks={primarySpace.bookmarks}
-        quickBangs={quickBangs}
-        motionPaused={snapshot.motionPaused}
-        openInNewTab={openInNewTab}
-        dict={dict}
-        onClose={() => setPaletteOpen(false)}
-        onActivateBang={(code) => {
-          setActiveBang(code);
-          omnibarRef.current?.focus();
-        }}
-        onCycleFxPreset={handleCycleFxPreset}
-        onOpenGallery={() => setGalleryOpen(true)}
-        onToggleMotion={handleToggleMotion}
-        onToggleLocale={handleToggleLocale}
-        onOpenCustomize={() => setDrawerOpen(true)}
-        onOpenAccount={() => setAccountOpen(true)}
-      />
-
       <ThemeGalleryModal
         open={galleryOpen}
         activeMood={snapshot.mood}
@@ -973,7 +1062,7 @@ function FirstlightShell() {
 
       {toastMsg ? (
         <div
-          className="fl-glass-elevated fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs font-medium pointer-events-none"
+          className="fl-glass-elevated fixed top-[72px] left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs font-medium pointer-events-none whitespace-nowrap"
           style={{ color: 'var(--fl-text-pri)' }}
           role="status"
           aria-live="polite"

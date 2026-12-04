@@ -14,7 +14,6 @@ export interface FirstlightDict {
     or: string;
     on: string;
     off: string;
-    saved: string;
     syncing: string;
     synced: string;
     notSynced: string;
@@ -33,6 +32,7 @@ export interface FirstlightDict {
     themesTitle: string;
     customize: string;
     customizeTitle: string;
+    toggleLanguageTitle: string;
     accountTitleGuest: string;
     accountLabel: string;
     weatherDefault: string;
@@ -46,7 +46,7 @@ export interface FirstlightDict {
     placeholder: string;
     selectEngineAria: string;
     removeBangAria: string;
-    paletteTitle: string;
+    focusShortcutTitle: string;
     searchingToast: (query: string, target: string) => string;
     openingUrlToast: (host: string) => string;
     engineChangedToast: (engine: string) => string;
@@ -60,12 +60,7 @@ export interface FirstlightDict {
     focusClearDone: string;
     notesTitle: string;
     notesPlaceholder: string;
-    ecoTitle: string;
-    ecoLinks: {
-      gitPulse: string;
-      wonderlab: string;
-      gateway: string;
-    };
+    linksEmpty: string;
   };
   dock: {
     addTitle: string;
@@ -103,6 +98,24 @@ export interface FirstlightDict {
     blurLabel: string;
     opacityLabel: string;
     widgetsSection: string;
+    searchSection: string;
+    displayEffectsSection: string;
+    backupSection: string;
+    widgetFixedBadge: string;
+    widgetLinksCount: (count: number) => string;
+    widgetDragHint: string;
+    widgetAddButton: string;
+    widgetCreateTitle: string;
+    widgetEditTitle: string;
+    widgetNamePlaceholder: string;
+    widgetLinkNamePlaceholder: string;
+    widgetLinkDescPlaceholder: string;
+    widgetLinkUrlPlaceholder: string;
+    widgetAddLink: string;
+    widgetMaxVisibleToast: (max: number) => string;
+    widgetCreatedToast: (title: string) => string;
+    widgetUpdatedToast: string;
+    widgetDeletedToast: string;
     widgetLabels: {
       tilt: string;
       solar: string;
@@ -158,24 +171,6 @@ export interface FirstlightDict {
     callbackMissingToken: string;
     backToLogin: string;
   };
-  palette: {
-    placeholder: string;
-    empty: string;
-    groupBookmarks: string;
-    groupBangs: string;
-    groupActions: string;
-    openHint: string;
-    searchOn: (name: string) => string;
-    bangSubtitle: (code: string) => string;
-    actionFx: string;
-    actionFxSub: string;
-    actionThemes: string;
-    actionMotionOn: string;
-    actionMotionOff: string;
-    actionAccount: string;
-    actionCustomize: string;
-    actionLanguage: string;
-  };
   gallery: {
     title: string;
     subtitle: string;
@@ -223,7 +218,6 @@ const VI_DICT: FirstlightDict = {
     or: 'hoặc',
     on: 'Bật',
     off: 'Tắt',
-    saved: 'Đã lưu',
     syncing: 'Đang đồng bộ...',
     synced: 'Đã đồng bộ',
     notSynced: 'Chưa đồng bộ',
@@ -268,6 +262,7 @@ const VI_DICT: FirstlightDict = {
     themesTitle: 'Xem 4 giao diện',
     customize: 'Tùy biến',
     customizeTitle: 'Tùy biến (⌘,)',
+    toggleLanguageTitle: 'Đổi ngôn ngữ (VI / EN)',
     accountTitleGuest: 'Tài khoản',
     accountLabel: 'Mở bảng tài khoản',
     weatherDefault: 'Sương sớm',
@@ -281,10 +276,10 @@ const VI_DICT: FirstlightDict = {
     },
   },
   omnibar: {
-    placeholder: 'Tìm kiếm, gõ !gh !ai !mdn hoặc ⌘K...',
+    placeholder: 'Tìm kiếm hoặc gõ !gh !ai !mdn...',
     selectEngineAria: 'Chọn công cụ tìm kiếm',
     removeBangAria: 'Xóa lệnh tìm nhanh',
-    paletteTitle: 'Bảng lệnh nhanh (⌘K)',
+    focusShortcutTitle: 'Tìm kiếm nhanh (F)',
     searchingToast: (q, target) => `Đang tìm "${q}" trên ${target}`,
     openingUrlToast: (host) => `Đang mở ${host}`,
     engineChangedToast: (engine) => `Tìm kiếm mặc định: ${engine}`,
@@ -298,12 +293,7 @@ const VI_DICT: FirstlightDict = {
     focusClearDone: 'Dọn đã xong',
     notesTitle: 'Ghi chú nhanh',
     notesPlaceholder: 'Ý tưởng nhanh, đường dẫn hoặc ghi nhớ trong ngày...',
-    ecoTitle: 'Prism Hub',
-    ecoLinks: {
-      gitPulse: 'PR & Standup',
-      wonderlab: 'Thí nghiệm khoa học',
-      gateway: 'Quản trị tài khoản',
-    },
+    linksEmpty: 'Chưa có liên kết nào',
   },
   dock: {
     addTitle: 'Thêm lối tắt',
@@ -340,7 +330,25 @@ const VI_DICT: FirstlightDict = {
     glassSection: 'Bề mặt kính',
     blurLabel: 'Độ mờ',
     opacityLabel: 'Độ đậm nền',
-    widgetsSection: 'Tiện ích hiển thị',
+    widgetsSection: 'Tiện ích',
+    searchSection: 'Tìm kiếm & Lệnh (!)',
+    displayEffectsSection: 'Hiển thị & Hiệu ứng',
+    backupSection: 'Sao lưu & Đặt lại',
+    widgetFixedBadge: 'Cố định',
+    widgetLinksCount: (count) => `${count} mục`,
+    widgetDragHint: 'Kéo thả để sắp xếp thứ tự',
+    widgetAddButton: 'Tạo widget mới',
+    widgetCreateTitle: 'Tạo widget liên kết',
+    widgetEditTitle: 'Sửa widget',
+    widgetNamePlaceholder: 'Tên widget (vd: Công việc)',
+    widgetLinkNamePlaceholder: 'Tên liên kết',
+    widgetLinkDescPlaceholder: 'Mô tả ngắn (tùy chọn)',
+    widgetLinkUrlPlaceholder: 'URL (vd: notion.so)',
+    widgetAddLink: 'Thêm mục',
+    widgetMaxVisibleToast: (max) => `Tối đa hiển thị ${max} tiện ích cùng lúc`,
+    widgetCreatedToast: (title) => `Đã tạo "${title}"`,
+    widgetUpdatedToast: 'Đã cập nhật tiện ích',
+    widgetDeletedToast: 'Đã xóa tiện ích',
     widgetLabels: {
       tilt: 'Nghiêng kính 3D',
       solar: 'Vòng cung mặt trời',
@@ -396,24 +404,6 @@ const VI_DICT: FirstlightDict = {
     callbackMissingToken: 'Không tìm thấy mã xác thực từ Google.',
     backToLogin: 'Quay lại',
   },
-  palette: {
-    placeholder: 'Tìm lối tắt hoặc lệnh nhanh...',
-    empty: 'Không có kết quả phù hợp',
-    groupBookmarks: 'Lối tắt',
-    groupBangs: 'Tìm nhanh',
-    groupActions: 'Hành động',
-    openHint: '↵ Mở',
-    searchOn: (name) => `Tìm trên ${name}`,
-    bangSubtitle: (code) => `Dùng lệnh ${code}`,
-    actionFx: 'Đổi hiệu ứng chuột',
-    actionFxSub: 'Dawn Rays · Firefly · Constellation · Aurora',
-    actionThemes: 'Xem 4 giao diện',
-    actionMotionOn: 'Bật hiệu ứng nền',
-    actionMotionOff: 'Tạm dừng hiệu ứng nền',
-    actionAccount: 'Tài khoản',
-    actionCustomize: 'Tùy biến',
-    actionLanguage: 'Đổi ngôn ngữ (VI / EN)',
-  },
   gallery: {
     title: '4 Giao diện theo thời gian',
     subtitle: 'Chọn giao diện phù hợp với thời điểm trong ngày',
@@ -461,7 +451,6 @@ const EN_DICT: FirstlightDict = {
     or: 'or',
     on: 'On',
     off: 'Off',
-    saved: 'Saved',
     syncing: 'Syncing...',
     synced: 'Synced',
     notSynced: 'Not synced',
@@ -506,6 +495,7 @@ const EN_DICT: FirstlightDict = {
     themesTitle: 'Compare 4 themes',
     customize: 'Customize',
     customizeTitle: 'Customize (⌘,)',
+    toggleLanguageTitle: 'Switch language (VI / EN)',
     accountTitleGuest: 'Account',
     accountLabel: 'Open account drawer',
     weatherDefault: 'Clear sky',
@@ -517,10 +507,10 @@ const EN_DICT: FirstlightDict = {
       date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }),
   },
   omnibar: {
-    placeholder: 'Search web, type !gh !ai !mdn or ⌘K...',
+    placeholder: 'Search web or type !gh !ai !mdn...',
     selectEngineAria: 'Select search engine',
     removeBangAria: 'Remove search bang',
-    paletteTitle: 'Command Palette (⌘K)',
+    focusShortcutTitle: 'Focus search (F)',
     searchingToast: (q, target) => `Searching "${q}" on ${target}`,
     openingUrlToast: (host) => `Opening ${host}`,
     engineChangedToast: (engine) => `Default engine: ${engine}`,
@@ -534,12 +524,7 @@ const EN_DICT: FirstlightDict = {
     focusClearDone: 'Clear done',
     notesTitle: 'Quick Notes',
     notesPlaceholder: 'Quick ideas, links, or reminders...',
-    ecoTitle: 'Prism Hub',
-    ecoLinks: {
-      gitPulse: 'PR & Standup',
-      wonderlab: 'Interactive Science Lab',
-      gateway: 'Account & IAM',
-    },
+    linksEmpty: 'No links yet',
   },
   dock: {
     addTitle: 'Add shortcut',
@@ -577,6 +562,24 @@ const EN_DICT: FirstlightDict = {
     blurLabel: 'Blur',
     opacityLabel: 'Opacity',
     widgetsSection: 'Widgets',
+    searchSection: 'Search & Bangs (!)',
+    displayEffectsSection: 'Display & Effects',
+    backupSection: 'Backup & Reset',
+    widgetFixedBadge: 'Built-in',
+    widgetLinksCount: (count) => `${count} links`,
+    widgetDragHint: 'Drag to reorder widgets',
+    widgetAddButton: 'New widget',
+    widgetCreateTitle: 'Create link widget',
+    widgetEditTitle: 'Edit widget',
+    widgetNamePlaceholder: 'Widget name (e.g. Work)',
+    widgetLinkNamePlaceholder: 'Link name',
+    widgetLinkDescPlaceholder: 'Short note (optional)',
+    widgetLinkUrlPlaceholder: 'URL (e.g. notion.so)',
+    widgetAddLink: 'Add link',
+    widgetMaxVisibleToast: (max) => `Up to ${max} widgets can be shown at once`,
+    widgetCreatedToast: (title) => `Created "${title}"`,
+    widgetUpdatedToast: 'Widget updated',
+    widgetDeletedToast: 'Widget removed',
     widgetLabels: {
       tilt: '3D card tilt',
       solar: 'Solar arc',
@@ -631,24 +634,6 @@ const EN_DICT: FirstlightDict = {
     callbackFailed: 'Sign-in failed',
     callbackMissingToken: 'Missing Google authentication token.',
     backToLogin: 'Back',
-  },
-  palette: {
-    placeholder: 'Search shortcuts or actions...',
-    empty: 'No matching results',
-    groupBookmarks: 'Shortcuts',
-    groupBangs: 'Quick Search',
-    groupActions: 'Actions',
-    openHint: '↵ Open',
-    searchOn: (name) => `Search on ${name}`,
-    bangSubtitle: (code) => `Use ${code}`,
-    actionFx: 'Switch cursor FX',
-    actionFxSub: 'Dawn Rays · Firefly · Constellation · Aurora',
-    actionThemes: 'Browse 4 themes',
-    actionMotionOn: 'Resume motion',
-    actionMotionOff: 'Pause motion',
-    actionAccount: 'Account',
-    actionCustomize: 'Customize',
-    actionLanguage: 'Switch language (VI / EN)',
   },
   gallery: {
     title: '4 Circadian Themes',

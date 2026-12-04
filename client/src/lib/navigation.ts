@@ -36,6 +36,18 @@ export function tryParseDirectUrl(input: string): string | null {
   return null;
 }
 
+export function resolveBangHomeUrl(urlTemplate: string): string {
+  try {
+    const parsed = new URL(urlTemplate);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.origin;
+    }
+  } catch {
+    // Fall back to raw template if malformed
+  }
+  return urlTemplate;
+}
+
 export function openDestinationUrl(url: string, openInNewTab: boolean): void {
   if (!openInNewTab) {
     window.location.assign(url);

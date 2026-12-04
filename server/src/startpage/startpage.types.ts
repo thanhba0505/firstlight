@@ -16,6 +16,24 @@ export interface SearchBangItem {
   urlTemplate: string;
 }
 
+export type DashboardWidgetType = 'focus' | 'notes' | 'links';
+
+export interface WidgetLinkItem {
+  id: string;
+  name: string;
+  desc?: string;
+  url: string;
+  accentHex?: string;
+}
+
+export interface DashboardWidgetItem {
+  id: string;
+  type: DashboardWidgetType;
+  visible: boolean;
+  title?: string;
+  items?: WidgetLinkItem[];
+}
+
 export interface WidgetVisibility {
   solar: boolean;
   tilt: boolean;
@@ -32,6 +50,7 @@ export interface WidgetVisibility {
   openInNewTab?: boolean;
   weatherLocation?: WeatherLocation | null;
   customBangs?: SearchBangItem[];
+  widgetItems?: DashboardWidgetItem[];
 }
 
 export interface StartpageMetaResponse {
