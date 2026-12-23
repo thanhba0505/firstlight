@@ -1,7 +1,9 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { ExpressAdapter } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
+import express, { Express, Request, Response } from 'express';
 import { AppModule } from './app.module';
 import { APP_VERSION } from './common/version';
 
@@ -24,7 +26,7 @@ export function configureApp(app: INestApplication): void {
     'https://firstlight-app.vercel.app',
     'https://central-gateway-client.vercel.app',
     'https://prism-firstlight.vercel.app',
-    'https://prism-gateway.vercel.app',
+    'https://prism-gateway-one.vercel.app',
   ];
 
   const rawOrigins = process.env.CORS_ORIGINS ?? process.env.CORS_ORIGIN ?? '';
@@ -66,6 +68,24 @@ export function configureApp(app: INestApplication): void {
         : {}),
     });
   }
+}
+
+let cachedServer: Express | null = null;
+
+async function bootstrapServerless(): Promise<Express> {
+  if (!cachedServer) {
+    const expressApp = express();
+    const app = await NestFactory.create(AppModule, new ExpressAdapter(expressApp));
+    configureApp(app);
+    await app.init();
+    cachedServer = expressApp;
+  }
+  return cachedServer;
+}
+
+export default async function handler(req: Request, res: Response): Promise<void> {
+  const server = await bootstrapServerless();
+  server(req, res);
 }
 
 async function bootstrap(): Promise<void> {
