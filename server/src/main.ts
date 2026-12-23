@@ -23,6 +23,8 @@ export function configureApp(app: INestApplication): void {
     'https://firstlight-client.vercel.app',
     'https://firstlight-app.vercel.app',
     'https://central-gateway-client.vercel.app',
+    'https://prism-firstlight.vercel.app',
+    'https://prism-gateway.vercel.app',
   ];
 
   const rawOrigins = process.env.CORS_ORIGINS ?? process.env.CORS_ORIGIN ?? '';
@@ -40,28 +42,30 @@ export function configureApp(app: INestApplication): void {
     allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
   });
 
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('Firstlight API')
-    .setDescription('Ambient Zen personal startpage sync, SSO, and cached weather API')
-    .setVersion(APP_VERSION)
-    .addCookieAuth('firstlight_session')
-    .build();
+  if (process.env.NODE_ENV !== 'production') {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('Firstlight API')
+      .setDescription('Ambient Zen personal startpage sync, SSO, and cached weather API')
+      .setVersion(APP_VERSION)
+      .addCookieAuth('firstlight_session')
+      .build();
 
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
-  const swaggerUiCdn = 'https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.18.2';
-  SwaggerModule.setup('api/docs', app, document, {
-    customSiteTitle: 'Firstlight API Docs',
-    ...(process.env.VERCEL
-      ? {
-          customCssUrl: `${swaggerUiCdn}/swagger-ui.css`,
-          customJs: [
-            `${swaggerUiCdn}/swagger-ui-bundle.js`,
-            `${swaggerUiCdn}/swagger-ui-standalone-preset.js`,
-          ],
-          customfavIcon: `${swaggerUiCdn}/favicon-32x32.png`,
-        }
-      : {}),
-  });
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    const swaggerUiCdn = 'https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.18.2';
+    SwaggerModule.setup('api/docs', app, document, {
+      customSiteTitle: 'Firstlight API Docs',
+      ...(process.env.VERCEL
+        ? {
+            customCssUrl: `${swaggerUiCdn}/swagger-ui.css`,
+            customJs: [
+              `${swaggerUiCdn}/swagger-ui-bundle.js`,
+              `${swaggerUiCdn}/swagger-ui-standalone-preset.js`,
+            ],
+            customfavIcon: `${swaggerUiCdn}/favicon-32x32.png`,
+          }
+        : {}),
+    });
+  }
 }
 
 async function bootstrap(): Promise<void> {

@@ -38,8 +38,8 @@ while [[ $# -gt 0 ]]; do
 done
 
 SERVICE="${SERVICE:-all}"
-SERVER_URL="${SERVER_URL:-https://firstlight-server.vercel.app}"
-CLIENT_URL="${CLIENT_URL:-https://firstlight-client.vercel.app}"
+SERVER_URL="${SERVER_URL:-https://prism-firstlight.vercel.app}"
+CLIENT_URL="${CLIENT_URL:-https://prism-firstlight.vercel.app}"
 
 echo "=================================================================="
 echo "🚀 Firstlight Production Deployment Verification"
@@ -87,11 +87,11 @@ while true; do
     if [ -n "$GH_REPO" ]; then
       if [ "$SERVER_OK" = false ] && [ -n "$GH_SERVER_DEPLOY_ID" ]; then
         gh api -X POST "/repos/$GH_REPO/deployments/$GH_SERVER_DEPLOY_ID/statuses" \
-          --input - <<< '{"state":"failure","description":"Server verification timed out after '${ELAPSED}'s","log_url":"https://vercel.com/thanhbas-projects"}' || true
+          --input - <<< '{"state":"failure","description":"Server verification timed out after '${ELAPSED}'s","log_url":"https://vercel.com/tbas1/prism-firstlight"}' || true
       fi
       if [ "$CLIENT_OK" = false ] && [ -n "$GH_CLIENT_DEPLOY_ID" ]; then
         gh api -X POST "/repos/$GH_REPO/deployments/$GH_CLIENT_DEPLOY_ID/statuses" \
-          --input - <<< '{"state":"failure","description":"Client verification timed out after '${ELAPSED}'s","log_url":"https://vercel.com/thanhbas-projects"}' || true
+          --input - <<< '{"state":"failure","description":"Client verification timed out after '${ELAPSED}'s","log_url":"https://vercel.com/tbas1/prism-firstlight"}' || true
       fi
     fi
 
@@ -123,7 +123,7 @@ while true; do
           echo "✅ Server verified healthy! Version: $VERSION | DB: $DB_STATUS (${ELAPSED}s)"
           if [ -n "$GH_SERVER_DEPLOY_ID" ] && [ -n "$GH_REPO" ]; then
             gh api -X POST "/repos/$GH_REPO/deployments/$GH_SERVER_DEPLOY_ID/statuses" \
-              --input - <<< '{"state":"success","environment_url":"'$SERVER_URL'/api/v1/health","log_url":"https://vercel.com/thanhbas-projects","description":"Server v'$VERSION' deployed successfully (DB: '$DB_STATUS')"}' || true
+              --input - <<< '{"state":"success","environment_url":"'$SERVER_URL'/api/v1/health","log_url":"https://vercel.com/tbas1/prism-firstlight","description":"Server v'$VERSION' deployed successfully (DB: '$DB_STATUS')"}' || true
           fi
         else
           echo "  [${ELAPSED}s] Server live version: '$VERSION' (waiting for '$TARGET_VERSION')..."
@@ -160,7 +160,7 @@ while true; do
           echo "✅ Client verified healthy! Version: $VERSION (${ELAPSED}s)"
           if [ -n "$GH_CLIENT_DEPLOY_ID" ] && [ -n "$GH_REPO" ]; then
             gh api -X POST "/repos/$GH_REPO/deployments/$GH_CLIENT_DEPLOY_ID/statuses" \
-              --input - <<< '{"state":"success","environment_url":"'$CLIENT_URL'","log_url":"https://vercel.com/thanhbas-projects","description":"Client v'$VERSION' deployed successfully"}' || true
+              --input - <<< '{"state":"success","environment_url":"'$CLIENT_URL'","log_url":"https://vercel.com/tbas1/prism-firstlight","description":"Client v'$VERSION' deployed successfully"}' || true
           fi
         else
           echo "  [${ELAPSED}s] Client live version: '$VERSION' (waiting for '$TARGET_VERSION')..."

@@ -183,8 +183,6 @@ export function resolveCircadianMood(date: Date = new Date()): MoodId {
 }
 
 export function createDefaultPrismHubWidget(visible = true): DashboardWidgetItem {
-  const gitpulseUrl = process.env.NEXT_PUBLIC_GITPULSE_URL ?? 'http://localhost:6100';
-  const wonderlabUrl = process.env.NEXT_PUBLIC_WONDERLAB_URL ?? 'http://localhost:4100';
   const gatewayUrl = process.env.NEXT_PUBLIC_GATEWAY_URL ?? 'http://localhost:5100';
 
   return {
@@ -193,20 +191,6 @@ export function createDefaultPrismHubWidget(visible = true): DashboardWidgetItem
     visible,
     title: 'Prism Hub',
     items: [
-      {
-        id: 'prism-git-pulse',
-        name: 'Git Pulse',
-        desc: 'PR & Standup',
-        url: gitpulseUrl,
-        accentHex: '#38bdf8',
-      },
-      {
-        id: 'prism-wonderlab',
-        name: 'Wonderlab',
-        desc: 'Interactive Science Lab',
-        url: wonderlabUrl,
-        accentHex: '#34d399',
-      },
       {
         id: 'prism-gateway',
         name: 'Central Gateway',

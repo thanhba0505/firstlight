@@ -44,9 +44,7 @@ Firstlight is the personal browser startpage and daily focus layer within the **
 | Application         | Role & Mission                                        | Standard Local Port | Live Production                                            | Interactive Docs                                                      |
 | :------------------ | :---------------------------------------------------- | :-----------------: | :--------------------------------------------------------- | :-------------------------------------------------------------------- |
 | **Firstlight**      | Ambient Zen Personal Startpage & Daily Focus Hub      |   `7100` / `7101`   | [Live Startpage](https://firstlight-client.vercel.app)     | [Swagger OpenAPI](https://firstlight-server.vercel.app/api/docs)      |
-| **Wonderlab**       | Interactive Science, Probability & Paradox Laboratory |   `4100` / `4101`   | [Live Experience](https://wonderlab.io.vn)                 | [Swagger OpenAPI](https://wonderlab-server.vercel.app/api/docs)       |
 | **Central Gateway** | Centralized IAM Master, OAuth2 SSO & Notification Hub |   `5100` / `5101`   | [Control Plane](https://central-gateway-client.vercel.app) | [Swagger OpenAPI](https://central-gateway-server.vercel.app/api/docs) |
-| **Git Pulse**       | Developer Intelligence & AI Standup Workspace         |   `6100` / `6101`   | [Developer Workspace](https://git-pulse-app.vercel.app)    | [Swagger OpenAPI](https://git-pulse-server.vercel.app/api/docs)       |
 
 > All services share PostgreSQL 16 on local port `5432` during development and connect to serverless Neon PostgreSQL in production.
 
