@@ -12,7 +12,7 @@ import {
 describe('sync-merge.util', () => {
   it('sanitizes bookmark URLs and blocks javascript: protocol injection', () => {
     expect(sanitizeSafeUrl('github.com/thanhba0505')).toBe('https://github.com/thanhba0505');
-    expect(sanitizeSafeUrl('http://localhost:6100')).toBe('http://localhost:6100/');
+    expect(sanitizeSafeUrl('http://localhost:5100')).toBe('http://localhost:5100/');
     expect(sanitizeSafeUrl('javascript:alert(1)')).toBe('https://example.com');
     expect(sanitizeSafeUrl('data:text/html,evil')).toBe('https://example.com');
   });
