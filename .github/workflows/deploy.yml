@@ -65,7 +65,7 @@ jobs:
 
       - name: Notify Slack Deployment Started (#deployments)
         env:
-          GATEWAY_URL: ${{ secrets.GATEWAY_URL || 'https://prism-gateway.vercel.app/api/v1' }}
+          GATEWAY_URL: ${{ secrets.GATEWAY_URL || 'https://prism-gateway-one.vercel.app/api/v1' }}
           GATEWAY_SECRET_KEY: ${{ secrets.GATEWAY_SECRET_KEY }}
         run: |
           if [ -z "$GATEWAY_SECRET_KEY" ]; then
@@ -184,7 +184,7 @@ jobs:
       - name: Notify Slack Deployment Result (#deployments)
         if: always()
         env:
-          GATEWAY_URL: ${{ secrets.GATEWAY_URL || 'https://prism-gateway.vercel.app/api/v1' }}
+          GATEWAY_URL: ${{ secrets.GATEWAY_URL || 'https://prism-gateway-one.vercel.app/api/v1' }}
           GATEWAY_SECRET_KEY: ${{ secrets.GATEWAY_SECRET_KEY }}
         run: |
           if [ -z "$GATEWAY_SECRET_KEY" ]; then
