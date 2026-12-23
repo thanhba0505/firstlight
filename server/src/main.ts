@@ -23,6 +23,8 @@ export function configureApp(app: INestApplication): void {
     'https://firstlight-client.vercel.app',
     'https://firstlight-app.vercel.app',
     'https://central-gateway-client.vercel.app',
+    'https://prism-firstlight.vercel.app',
+    'https://prism-gateway.vercel.app',
   ];
 
   const rawOrigins = process.env.CORS_ORIGINS ?? process.env.CORS_ORIGIN ?? '';
